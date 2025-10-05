@@ -1,0 +1,12 @@
+<database>
+  <table name="users">
+    <column name="id" type="INT" pk="true"/>
+    <column name="username" type="VARCHAR(50)"/>
+    <column name="email" type="VARCHAR(100)"/>
+  </table>
+  <table name="orders">
+    <column name="id" type="INT" pk="true"/>
+    <column name="user_id" type="INT" fk-table="users" fk-column="id"/>
+    <column name="total" type="DECIMAL(10,2)"/>
+  </table>
+</database>

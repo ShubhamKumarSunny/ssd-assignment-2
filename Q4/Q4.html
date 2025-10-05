@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stoplight Game - Nash Equilibrium</title>
+  <style>
+    /* Reset default browser styles for consistent appearance */
+    * { 
+      margin: 0; 
+      padding: 0; 
+      box-sizing: border-box; 
+    }
+    
+    /* Main body styling with gradient background and centering */
+    body { 
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #1e3c72 0%, #2a5298 50%, #7e22ce 100%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      padding: 20px;
+    }
+    
+    /* Main container for the game with glass-morphism effect */
+    .container {
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(10px);
+      border-radius: 20px;
+      padding: 40px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      max-width: 900px;
+      width: 100%;
+      animation: fadeIn 0.8s ease;
+    }
+    
+    /* Title styling with animation */
+    h1 { 
+      font-size: 2.5em;
+      margin-bottom: 15px;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+      animation: slideDown 0.6s ease;
+    }
+    
+    /* Subtitle/description text */
+    .subtitle {
+      font-size: 1.1em;
+      margin-bottom: 30px;
+      opacity: 0.9;
+      line-height: 1.6;
+    }
+    
+    /* Container for Nash Equilibrium explanation */
+    .nash-info {
+      background: rgba(255, 255, 255, 0.15);
+      padding: 20px;
+      border-radius: 15px;
+      margin-bottom: 30px;
+      border-left: 4px solid #fbbf24;
+    }
+    
+    /* Nash info heading */
+    .nash-info h3 {
+      color: #fbbf24;
+      margin-bottom: 10px;
+      font-size: 1.3em;
+    }
+    
+    /* Nash info paragraph text */
+    .nash-info p {
+      line-height: 1.8;
+      font-size: 0.95em;
+    }
+    
+    /* Container for the payoff matrix table */
+    .payoff-matrix {
+      margin: 20px 0;
+      overflow-x: auto;
+    }
+    
+    /* Styling for the payoff matrix table */
+    .payoff-matrix table {
+      width: 100%;
+      border-collapse: collapse;
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    
+    /* Table header and cell styling */
+    .payoff-matrix th,
+    .payoff-matrix td {
+      padding: 15px;
+      text-align: center;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    
+    /* Table header specific styling */
+    .payoff-matrix th {
+      background: rgba(251, 191, 36, 0.3);
+      font-weight: bold;
+      font-size: 1.1em;
+    }
+    
+    /* Nash Equilibrium cell highlighting */
+    .nash-equilibrium {
+      background: rgba(34, 197, 94, 0.3);
+      font-weight: bold;
+      border: 2px solid #22c55e;
+    }
+    
+    /* Container for action buttons */
+    .buttons {
+      display: flex;
+      gap: 20px;
+      justify-content: center;
+      margin: 30px 0;
+      flex-wrap: wrap;
+    }
+    
+    /* Base button styling with hover effects */
+    button {
+      padding: 20px 40px;
+      font-size: 1.3em;
+      font-weight: bold;
+      border: none;
+      border-radius: 15px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+      position: relative;
+      overflow: hidden;
+    }
+    
+    /* Button hover effect - lifts up */
+    button:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+    }
+    
+    /* Button active state - pushes down */
+    button:active {
+      transform: translateY(0);
+    }
+    
+    /* STOP button - red traffic light theme */
+    .stop-btn {
+      background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
+      color: white;
+    }
+    
+    /* STOP button hover effect */
+    .stop-btn:hover {
+      background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+    }
+    
+    /* GO button - green traffic light theme */
+    .go-btn {
+      background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+      color: white;
+    }
+    
+    /* GO button hover effect */
+    .go-btn:hover {
+      background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+    }
+    
+    /* Random play button - yellow/amber theme */
+    .random-btn {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      color: white;
+      width: 100%;
+    }
+    
+    /* Random button hover effect */
+    .random-btn:hover {
+      background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+    }
+    
+    /* Container for displaying game results */
+    .result {
+      margin-top: 30px;
+      padding: 25px;
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 15px;
+      min-height: 150px;
+      animation: slideUp 0.5s ease;
+    }
+    
+    /* Result heading */
+    .result h2 {
+      margin-bottom: 15px;
+      font-size: 1.8em;
+    }
+    
+    /* Container for displaying player choices */
+    .choices {
+      display: flex;
+      justify-content: space-around;
+      margin: 20px 0;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    
+    /* Individual player choice card */
+    .choice-card {
+      flex: 1;
+      min-width: 200px;
+      padding: 20px;
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 12px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+    }
+    
+    /* Player name in choice card */
+    .choice-card h3 {
+      margin-bottom: 10px;
+      color: #fbbf24;
+    }
+    
+    /* Choice display - large emoji/text */
+    .choice-display {
+      font-size: 3em;
+      margin: 15px 0;
+    }
+    
+    /* Payoff display styling */
+    .payoff {
+      font-size: 1.5em;
+      font-weight: bold;
+      margin-top: 10px;
+    }
+    
+    /* Positive payoff color (green) */
+    .payoff.positive {
+      color: #22c55e;
+    }
+    
+    /* Negative payoff color (red) */
+    .payoff.negative {
+      color: #ef4444;
+    }
+    
+    /* Neutral payoff color (gray) */
+    .payoff.neutral {
+      color: #9ca3af;
+    }
+    
+    /* Outcome message styling */
+    .outcome-message {
+      font-size: 1.3em;
+      padding: 20px;
+      background: rgba(251, 191, 36, 0.2);
+      border-radius: 10px;
+      margin-top: 20px;
+      border-left: 4px solid #fbbf24;
+    }
+    
+    /* Statistics section */
+    .stats {
+      margin-top: 30px;
+      padding: 20px;
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 12px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 15px;
+    }
+    
+    /* Individual stat card */
+    .stat-card {
+      padding: 15px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+    }
+    
+    /* Stat label */
+    .stat-card .label {
+      font-size: 0.9em;
+      opacity: 0.8;
+      margin-bottom: 5px;
+    }
+    
+    /* Stat value */
+    .stat-card .value {
+      font-size: 1.8em;
+      font-weight: bold;
+      color: #fbbf24;
+    }
+    
+    /* Reset button styling */
+    .reset-btn {
+      margin-top: 20px;
+      padding: 12px 30px;
+      background: rgba(239, 68, 68, 0.8);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 1em;
+      transition: all 0.3s ease;
+    }
+    
+    /* Reset button hover */
+    .reset-btn:hover {
+      background: rgba(239, 68, 68, 1);
+      transform: scale(1.05);
+    }
+    
+    /* Fade in animation */
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    
+    /* Slide down animation */
+    @keyframes slideDown {
+      from { 
+        opacity: 0; 
+        transform: translateY(-30px); 
+      }
+      to { 
+        opacity: 1; 
+        transform: translateY(0); 
+      }
+    }
+    
+    /* Slide up animation */
+    @keyframes slideUp {
+      from { 
+        opacity: 0; 
+        transform: translateY(30px); 
+      }
+      to { 
+        opacity: 1; 
+        transform: translateY(0); 
+      }
+    }
+    
+    /* Responsive design for mobile devices */
+    @media (max-width: 600px) {
+      .container {
+        padding: 20px;
+      }
+      
+      h1 {
+        font-size: 1.8em;
+      }
+      
+      button {
+        padding: 15px 30px;
+        font-size: 1.1em;
+      }
+      
+      .choices {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Main container for the entire game -->
+  <div class="container">
+    <!-- Game title -->
+    <h1>🚦 Stoplight Game - Nash Equilibrium</h1>
+    
+    <!-- Game description -->
+    <div class="subtitle">
+      A two-player game demonstrating Nash Equilibrium in Game Theory<br>
+      <strong>Human vs Computer</strong> - Make strategic decisions at an intersection
+    </div>
+    
+    <!-- Nash Equilibrium explanation section -->
+    <div class="nash-info">
+      <h3>📚 What is Nash Equilibrium?</h3>
+      <p>
+        <strong>Nash Equilibrium</strong> occurs when no player can benefit by changing their strategy while other players keep theirs unchanged. 
+        In this game, <strong>(STOP, GO) and (GO, STOP)</strong> are Nash Equilibria because if one player changes their choice, 
+        they get a worse outcome. The <strong>(STOP, STOP)</strong> outcome, while safe, is not optimal for either player.
+      </p>
+    </div>
+    
+    <!-- Payoff matrix table showing all possible outcomes -->
+    <div class="payoff-matrix">
+      <h3>📊 Payoff Matrix</h3>
+      <table>
+        <tr>
+          <th>Human \ Computer</th>
+          <th>STOP 🔴</th>
+          <th>GO 🟢</th>
+        </tr>
+        <tr>
+          <th>STOP 🔴</th>
+          <td>(0, 0)<br><small>No progress</small></td>
+          <td class="nash-equilibrium">(-1, 5)<br><small>Nash Equilibrium</small></td>
+        </tr>
+        <tr>
+          <th>GO 🟢</th>
+          <td class="nash-equilibrium">(5, -1)<br><small>Nash Equilibrium</small></td>
+          <td>(-10, -10)<br><small>Crash!</small></td>
+        </tr>
+      </table>
+    </div>
+    
+    <!-- Action buttons for player to make choices -->
+    <div class="buttons">
+      <!-- STOP button - represents choosing to stop at intersection -->
+      <button class="stop-btn" onclick="play('STOP')">
+        🔴 STOP
+      </button>
+      
+      <!-- GO button - represents choosing to go through intersection -->
+      <button class="go-btn" onclick="play('GO')">
+        🟢 GO
+      </button>
+    </div>
+    
+    <!-- Random play button - lets computer choose for human player -->
+    <button class="random-btn" onclick="playRandom()">
+      🎲 Play Random (Computer chooses for both)
+    </button>
+    
+    <!-- Container for displaying game results -->
+    <div id="result" class="result" style="display: none;">
+      <!-- Results will be dynamically inserted here by JavaScript -->
+    </div>
+    
+    <!-- Statistics section showing game history -->
+    <div class="stats">
+      <!-- Total games played counter -->
+      <div class="stat-card">
+        <div class="label">Games Played</div>
+        <div class="value" id="gamesPlayed">0</div>
+      </div>
+      
+      <!-- Human player's total score -->
+      <div class="stat-card">
+        <div class="label">Your Total Score</div>
+        <div class="value" id="humanScore">0</div>
+      </div>
+      
+      <!-- Computer's total score -->
+      <div class="stat-card">
+        <div class="label">Computer Score</div>
+        <div class="value" id="computerScore">0</div>
+      </div>
+      
+      <!-- Counter for Nash Equilibrium outcomes -->
+      <div class="stat-card">
+        <div class="label">Nash Equilibria</div>
+        <div class="value" id="nashCount">0</div>
+      </div>
+    </div>
+    
+    <!-- Reset button to clear statistics -->
+    <button class="reset-btn" onclick="resetStats()">🔄 Reset Statistics</button>
+  </div>
+
+<script>
+// Global variables to track game statistics
+let gamesPlayed = 0;        // Total number of games played
+let humanTotalScore = 0;    // Cumulative score for human player
+let computerTotalScore = 0; // Cumulative score for computer player
+let nashEquilibriumCount = 0; // Number of times Nash Equilibrium was reached
+
+/**
+ * Main game function - handles a single round of the stoplight game
+ * @param {string} humanChoice - The human player's choice: 'STOP' or 'GO'
+ */
+function play(humanChoice){
+  // Computer randomly selects between STOP and GO (50% probability each)
+  // This simulates random input as required in the assignment
+  let computerChoice = Math.random() < 0.5 ? "STOP" : "GO";
+  
+  // Call the core game logic function to calculate results
+  processGame(humanChoice, computerChoice);
+}
+
+/**
+ * Random play function - both players make random choices
+ * This demonstrates the game with completely random inputs
+ */
+function playRandom(){
+  // Human player makes random choice (50% probability for each)
+  let humanChoice = Math.random() < 0.5 ? "STOP" : "GO";
+  
+  // Computer also makes random choice (50% probability for each)
+  let computerChoice = Math.random() < 0.5 ? "STOP" : "GO";
+  
+  // Process the game with both random choices
+  processGame(humanChoice, computerChoice);
+}
+
+/**
+ * Core game logic - processes choices and calculates payoffs
+ * @param {string} humanChoice - Human player's choice
+ * @param {string} computerChoice - Computer's choice
+ */
+function processGame(humanChoice, computerChoice){
+  // Initialize payoff variables for both players
+  let humanPayoff = 0;      // Human player's payoff for this round
+  let computerPayoff = 0;   // Computer's payoff for this round
+  let outcomeMessage = "";  // Description of the outcome
+  let isNashEquilibrium = false; // Flag to track if outcome is Nash Equilibrium
+  
+  // Case 1: Both players choose GO
+  // Result: Crash! Both players get worst possible outcome (-10 each)
+  // This is NOT a Nash Equilibrium because either player would benefit by switching to STOP
+  if(humanChoice === "GO" && computerChoice === "GO"){
+    humanPayoff = -10;
+    computerPayoff = -10;
+    outcomeMessage = "🚗💥🚗 CRASH! Both went through the intersection. Worst outcome for both!";
+  }
+  
+  // Case 2: Both players choose STOP
+  // Result: No progress, neutral outcome (0 each)
+  // This is NOT a Nash Equilibrium because either player could benefit by switching to GO
+  else if(humanChoice === "STOP" && computerChoice === "STOP"){
+    humanPayoff = 0;
+    computerPayoff = 0;
+    outcomeMessage = "⏹️⏹️ Both stopped. Safe but no progress made.";
+  }
+  
+  // Case 3: Human chooses GO, Computer chooses STOP
+  // Result: Human gets advantage (+5), Computer loses slightly (-1)
+  // This IS a Nash Equilibrium! Neither player benefits from unilateral change:
+  // - If human switches to STOP: gets 0 instead of 5 (worse)
+  // - If computer switches to GO: gets -10 instead of -1 (worse)
+  else if(humanChoice === "GO" && computerChoice === "STOP"){
+    humanPayoff = 5;
+    computerPayoff = -1;
+    outcomeMessage = "✅ You went, computer stopped. You gain advantage!";
+    isNashEquilibrium = true; // Mark as Nash Equilibrium
+  }
+  
+  // Case 4: Human chooses STOP, Computer chooses GO
+  // Result: Computer gets advantage (+5), Human loses slightly (-1)
+  // This IS a Nash Equilibrium! Neither player benefits from unilateral change:
+  // - If human switches to GO: gets -10 instead of -1 (worse)
+  // - If computer switches to STOP: gets 0 instead of 5 (worse)
+  else if(humanChoice === "STOP" && computerChoice === "GO"){
+    humanPayoff = -1;
+    computerPayoff = 5;
+    outcomeMessage = "💻 Computer went, you stopped. Computer gains advantage!";
+    isNashEquilibrium = true; // Mark as Nash Equilibrium
+  }
+  
+  // Update cumulative scores
+  humanTotalScore += humanPayoff;       // Add current payoff to human's total
+  computerTotalScore += computerPayoff; // Add current payoff to computer's total
+  gamesPlayed++;                        // Increment games played counter
+  
+  // If this outcome is a Nash Equilibrium, increment the counter
+  if(isNashEquilibrium){
+    nashEquilibriumCount++;
+  }
+  
+  // Display the results on the page
+  displayResults(humanChoice, computerChoice, humanPayoff, computerPayoff, outcomeMessage, isNashEquilibrium);
+  
+  // Update the statistics display
+  updateStats();
+}
+
+/**
+ * Display the results of the current game round
+ * @param {string} humanChoice - Human's choice
+ * @param {string} computerChoice - Computer's choice
+ * @param {number} humanPayoff - Human's payoff
+ * @param {number} computerPayoff - Computer's payoff
+ * @param {string} message - Outcome description
+ * @param {boolean} isNash - Whether outcome is Nash Equilibrium
+ */
+function displayResults(humanChoice, computerChoice, humanPayoff, computerPayoff, message, isNash){
+  // Get the result container element
+  const resultDiv = document.getElementById("result");
+  
+  // Make the result container visible
+  resultDiv.style.display = "block";
+  
+  // Determine CSS classes for payoff colors based on values
+  const humanPayoffClass = humanPayoff > 0 ? 'positive' : humanPayoff < 0 ? 'negative' : 'neutral';
+  const computerPayoffClass = computerPayoff > 0 ? 'positive' : computerPayoff < 0 ? 'negative' : 'neutral';
+  
+  // Determine emoji icons for choices
+  const humanIcon = humanChoice === "STOP" ? "🔴" : "🟢";
+  const computerIcon = computerChoice === "STOP" ? "🔴" : "🟢";
+  
+  // Build the HTML content for displaying results
+  resultDiv.innerHTML = `
+    <h2>Round ${gamesPlayed} Results</h2>
+    
+    <!-- Display both players' choices side by side -->
+    <div class="choices">
+      <!-- Human player's choice card -->
+      <div class="choice-card">
+        <h3>👤 You</h3>
+        <div class="choice-display">${humanIcon} ${humanChoice}</div>
+        <div class="payoff ${humanPayoffClass}">
+          Payoff: ${humanPayoff > 0 ? '+' : ''}${humanPayoff}
+        </div>
+      </div>
+      
+      <!-- Computer's choice card -->
+      <div class="choice-card">
+        <h3>💻 Computer</h3>
+        <div class="choice-display">${computerIcon} ${computerChoice}</div>
+        <div class="payoff ${computerPayoffClass}">
+          Payoff: ${computerPayoff > 0 ? '+' : ''}${computerPayoff}
+        </div>
+      </div>
+    </div>
+    
+    <!-- Display outcome message -->
+    <div class="outcome-message">
+      ${message}
+      ${isNash ? '<br><strong>⭐ This is a Nash Equilibrium!</strong>' : ''}
+    </div>
+  `;
+}
+
+/**
+ * Update the statistics display with current values
+ */
+function updateStats(){
+  // Update games played counter
+  document.getElementById("gamesPlayed").textContent = gamesPlayed;
+  
+  // Update human player's total score
+  document.getElementById("humanScore").textContent = humanTotalScore;
+  
+  // Update computer's total score
+  document.getElementById("computerScore").textContent = computerTotalScore;
+  
+  // Update Nash Equilibrium occurrence counter
+  document.getElementById("nashCount").textContent = nashEquilibriumCount;
+}
+
+/**
+ * Reset all game statistics to zero
+ */
+function resetStats(){
+  // Reset all counter variables to zero
+  gamesPlayed = 0;
+  humanTotalScore = 0;
+  computerTotalScore = 0;
+  nashEquilibriumCount = 0;
+  
+  // Update the display to show reset values
+  updateStats();
+  
+  // Hide the result container
+  document.getElementById("result").style.display = "none";
+  
+  // Show confirmation message
+  alert("📊 Statistics have been reset!");
+}
+</script>
+<script>
+(function() {
+    const pageName = document.title || window.location.pathname.split('/').pop();
+    
+    function logEvent(eventType, element, additionalInfo = {}) {
+        const eventData = {
+            '🕒 Timestamp': new Date().toLocaleString(),
+            '📄 Page': pageName,
+            '🎯 Event Type': eventType,
+            '🏷️ HTML Tag': element.tagName ? element.tagName.toLowerCase() : 'unknown',
+            '🆔 Element ID': element.id || 'none',
+            '🎨 CSS Classes': element.className || 'none',
+            ...additionalInfo
+        };
+        console.log('━'.repeat(60));
+        console.table(eventData);
+    }
+    
+    // Track page load
+    window.addEventListener('load', () => {
+        logEvent('PAGE_VIEW', document.body, { '📊 Info': 'Page fully loaded' });
+    });
+    
+    // Track all clicks
+    document.addEventListener('click', (e) => {
+        logEvent('CLICK', e.target, { 
+            '📍 Position': `X:${e.clientX}, Y:${e.clientY}`,
+            '🖱️ Button': e.button === 0 ? 'Left' : e.button === 2 ? 'Right' : 'Middle'
+        });
+    });
+    
+    // Track hover on interactive elements
+    document.addEventListener('mouseover', (e) => {
+        if (e.target.tagName === 'BUTTON' || e.target.tagName === 'A' || 
+            e.target.onclick || e.target.className.includes('btn') || 
+            e.target.className.includes('interactive')) {
+            logEvent('HOVER', e.target);
+        }
+    });
+    
+    // Track form inputs
+    document.addEventListener('input', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') {
+            logEvent('INPUT', e.target, { '✍️ Value': e.target.value || 'empty' });
+        }
+    });
+    
+    // Track scroll events (throttled)
+    let scrollTimeout;
+    window.addEventListener('scroll', () => {
+        clearTimeout(scrollTimeout);
+        scrollTimeout = setTimeout(() => {
+            logEvent('SCROLL', document.documentElement, { 
+                '📏 Position': `${Math.round(window.scrollY)}px`,
+                '📊 Percentage': `${Math.round((window.scrollY / (document.documentElement.scrollHeight - window.innerHeight)) * 100)}%`
+            });
+        }, 500);
+    });
+    
+    console.log('%c🎯 Event Tracker Active on: ' + pageName, 'background: #2563eb; color: white; padding: 5px 10px; border-radius: 3px; font-weight: bold;');
+})();
+</script>
+</body>
+</html>

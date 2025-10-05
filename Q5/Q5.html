@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Dictionary Tool</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 20px; min-height: 100vh; }
+        .container { max-width: 1200px; margin: 0 auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 20px rgba(0,0,0,0.2); }
+        h1 { color: #2563eb; text-align: center; margin-bottom: 10px; }
+        .subtitle { text-align: center; color: #6b7280; margin-bottom: 30px; }
+        .section { margin-bottom: 30px; padding: 20px; border: 1px solid #e5e7eb; border-radius: 8px; background: #f9fafb; }
+        h2 { color: #2563eb; margin-bottom: 15px; border-bottom: 2px solid #2563eb; padding-bottom: 10px; }
+        h3 { color: #1f2937; margin: 20px 0 10px 0; }
+        label { display: block; font-weight: 600; margin-bottom: 8px; color: #1f2937; }
+        select, textarea { width: 100%; padding: 10px; border: 2px solid #e5e7eb; border-radius: 5px; font-size: 14px; margin-bottom: 15px; }
+        textarea { font-family: 'Courier New', monospace; height: 300px; resize: vertical; }
+        button { background: #2563eb; color: white; padding: 12px 30px; border: none; border-radius: 5px; font-size: 16px; font-weight: 600; cursor: pointer; margin-right: 10px; margin-bottom: 10px; }
+        button:hover { background: #1e40af; }
+        #diagram { width: 100%; height: 500px; border: 2px solid #e5e7eb; border-radius: 5px; overflow: auto; background: white; margin-bottom: 15px; }
+        svg { min-width: 800px; min-height: 500px; }
+        .table-card { border: 2px solid #e5e7eb; border-radius: 8px; padding: 15px; margin-bottom: 15px; background: white; }
+        .table-name { font-size: 1.3em; font-weight: bold; color: #2563eb; margin-bottom: 10px; border-bottom: 2px solid #e5e7eb; padding-bottom: 8px; }
+        .column-list { list-style: none; }
+        .column-list li { padding: 8px; border-bottom: 1px solid #f3f4f6; display: flex; justify-content: space-between; }
+        .column-list li:last-child { border-bottom: none; }
+        .column-name { font-family: 'Courier New', monospace; font-weight: 600; }
+        .badge { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 0.75em; font-weight: bold; margin-left: 5px; }
+        .badge-pk { background: #10b981; color: white; }
+        .badge-fk { background: #f59e0b; color: white; }
+        pre { background: #1e293b; color: #e2e8f0; padding: 15px; border-radius: 5px; overflow-x: auto; font-size: 13px; line-height: 1.5; }
+        .instructions { background: #dbeafe; padding: 15px; border-radius: 5px; margin-bottom: 15px; border-left: 4px solid #2563eb; }
+        .example-box { background: white; padding: 15px; border-radius: 5px; margin: 10px 0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Database Data Dictionary Tool</h1>
+        <p class="subtitle">Generate table-relationship diagrams and data dictionary from database schema</p>
+
+        <div class="section">
+            <h2>1. Input Schema</h2>
+            <label for="format">Select Format:</label>
+            <select id="format">
+                <option value="json">JSON</option>
+                <option value="xml">XML</option>
+            </select>
+            <label for="input">Paste Database Schema:</label>
+            <textarea id="input">{
+  "tables": [
+    {
+      "name": "users",
+      "columns": [
+        {"name": "id", "type": "INT", "pk": true},
+        {"name": "username", "type": "VARCHAR(50)"},
+        {"name": "email", "type": "VARCHAR(100)"}
+      ]
+    },
+    {
+      "name": "orders",
+      "columns": [
+        {"name": "id", "type": "INT", "pk": true},
+        {"name": "user_id", "type": "INT", "fk": {"table": "users", "column": "id"}},
+        {"name": "total", "type": "DECIMAL(10,2)"}
+      ]
+    }
+  ]
+}</textarea>
+            <button onclick="generateDocumentation()">Generate Documentation</button>
+        </div>
+
+        <div class="section">
+            <h2>2. Table-Relationship Diagram</h2>
+            <div id="diagram"><svg id="svg"></svg></div>
+            <button onclick="exportHTML()">Export HTML</button>
+            <button onclick="exportPDF()">Export PDF</button>
+        </div>
+
+        <div class="section">
+            <h2>3. Data Dictionary (Glossary)</h2>
+            <div id="dictionary"></div>
+        </div>
+
+        <div class="section">
+            <h2>4. Instructions - How to Extract Schema from Your Database</h2>
+            <div class="instructions"><strong>Note:</strong> Run these queries on your database to extract the schema, then convert the results to JSON/XML format.</div>
+            <h3>MySQL / MariaDB:</h3>
+            <pre>SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE, COLUMN_KEY,
+    REFERENCED_TABLE_NAME, REFERENCED_COLUMN_NAME
+FROM information_schema.COLUMNS c
+LEFT JOIN information_schema.KEY_COLUMN_USAGE k 
+    ON c.TABLE_NAME = k.TABLE_NAME AND c.COLUMN_NAME = k.COLUMN_NAME
+WHERE c.TABLE_SCHEMA = 'your_database_name'
+ORDER BY TABLE_NAME, ORDINAL_POSITION;</pre>
+            <h3>PostgreSQL:</h3>
+            <pre>SELECT table_name, column_name, data_type
+FROM information_schema.columns
+WHERE table_schema = 'public'
+ORDER BY table_name;</pre>
+            <h3>SQLite:</h3>
+            <pre>PRAGMA table_info(table_name);
+PRAGMA foreign_key_list(table_name);</pre>
+            <h3>SQL Server:</h3>
+            <pre>SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE
+FROM INFORMATION_SCHEMA.COLUMNS
+WHERE TABLE_SCHEMA = 'dbo'
+ORDER BY TABLE_NAME;</pre>
+            <h3>Convert to JSON Format:</h3>
+            <div class="example-box">
+                <p><strong>JSON Format:</strong></p>
+                <pre>{
+  "tables": [
+    {
+      "name": "table_name",
+      "columns": [
+        {"name": "col", "type": "TYPE", "pk": true, "fk": {"table": "ref", "column": "id"}}
+      ]
+    }
+  ]
+}</pre>
+            </div>
+            <div class="example-box">
+                <p><strong>XML Format:</strong></p>
+                <pre>&lt;database&gt;
+  &lt;table name="table_name"&gt;
+    &lt;column name="col" type="TYPE" pk="true" fk-table="ref" fk-column="id"/&gt;
+  &lt;/table&gt;
+&lt;/database&gt;</pre>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const svgNS = 'http://www.w3.org/2000/svg';
+        let currentSchema = null;
+
+        function generateDocumentation() {
+            try {
+                const format = document.getElementById('format').value;
+                const inputText = document.getElementById('input').value;
+                let schema = format === 'json' ? JSON.parse(inputText) : parseXML(inputText);
+                if (!schema.tables || !Array.isArray(schema.tables)) throw new Error('Invalid schema format');
+                currentSchema = schema;
+                renderDiagram(schema);
+                renderDictionary(schema);
+                alert('Documentation generated successfully!');
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        function parseXML(xmlText) {
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(xmlText, 'application/xml');
+            const tables = Array.from(doc.querySelectorAll('table')).map(table => ({
+                name: table.getAttribute('name'),
+                columns: Array.from(table.querySelectorAll('column')).map(col => {
+                    const column = { name: col.getAttribute('name'), type: col.getAttribute('type') || 'VARCHAR' };
+                    if (col.getAttribute('pk') === 'true') column.pk = true;
+                    if (col.getAttribute('fk-table')) column.fk = { table: col.getAttribute('fk-table'), column: col.getAttribute('fk-column') };
+                    return column;
+                })
+            }));
+            return { tables };
+        }
+
+        function renderDiagram(schema) {
+            const svg = document.getElementById('svg');
+            svg.innerHTML = '';
+            const tableWidth = 220, tableHeight = 40, rowHeight = 25, padding = 50, cols = Math.ceil(Math.sqrt(schema.tables.length)), spacing = 350;
+            const positions = schema.tables.map((table, idx) => {
+                const col = idx % cols, row = Math.floor(idx / cols);
+                return { table, x: padding + col * spacing, y: padding + row * spacing, width: tableWidth, height: tableHeight + table.columns.length * rowHeight };
+            });
+            svg.setAttribute('viewBox', `0 0 ${padding * 2 + cols * spacing} ${padding * 2 + Math.ceil(schema.tables.length / cols) * spacing}`);
+            const defs = document.createElementNS(svgNS, 'defs');
+            defs.innerHTML = '<marker id="arrow" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#2563eb" /></marker>';
+            svg.appendChild(defs);
+            schema.tables.forEach((table, idx) => {
+                table.columns.forEach(col => {
+                    if (col.fk) {
+                        const from = positions[idx], toIdx = schema.tables.findIndex(t => t.name === col.fk.table);
+                        if (toIdx >= 0) {
+                            const to = positions[toIdx], line = document.createElementNS(svgNS, 'line');
+                            line.setAttribute('x1', from.x + from.width);
+                            line.setAttribute('y1', from.y + from.height / 2);
+                            line.setAttribute('x2', to.x);
+                            line.setAttribute('y2', to.y + to.height / 2);
+                            line.setAttribute('stroke', '#2563eb');
+                            line.setAttribute('stroke-width', '2');
+                            line.setAttribute('marker-end', 'url(#arrow)');
+                            svg.appendChild(line);
+                        }
+                    }
+                });
+            });
+            positions.forEach(pos => {
+                const g = document.createElementNS(svgNS, 'g');
+                const rect = document.createElementNS(svgNS, 'rect');
+                rect.setAttribute('x', pos.x);
+                rect.setAttribute('y', pos.y);
+                rect.setAttribute('width', pos.width);
+                rect.setAttribute('height', pos.height);
+                rect.setAttribute('fill', 'white');
+                rect.setAttribute('stroke', '#2563eb');
+                rect.setAttribute('stroke-width', '2');
+                rect.setAttribute('rx', '5');
+                g.appendChild(rect);
+                const header = document.createElementNS(svgNS, 'rect');
+                header.setAttribute('x', pos.x);
+                header.setAttribute('y', pos.y);
+                header.setAttribute('width', pos.width);
+                header.setAttribute('height', tableHeight);
+                header.setAttribute('fill', '#2563eb');
+                header.setAttribute('rx', '5');
+                g.appendChild(header);
+                const headerFix = document.createElementNS(svgNS, 'rect');
+                headerFix.setAttribute('x', pos.x);
+                headerFix.setAttribute('y', pos.y + tableHeight - 5);
+                headerFix.setAttribute('width', pos.width);
+                headerFix.setAttribute('height', '5');
+                headerFix.setAttribute('fill', '#2563eb');
+                g.appendChild(headerFix);
+                const title = document.createElementNS(svgNS, 'text');
+                title.textContent = pos.table.name;
+                title.setAttribute('x', pos.x + pos.width / 2);
+                title.setAttribute('y', pos.y + 25);
+                title.setAttribute('text-anchor', 'middle');
+                title.setAttribute('fill', 'white');
+                title.setAttribute('font-weight', 'bold');
+                title.setAttribute('font-size', '14');
+                g.appendChild(title);
+                pos.table.columns.forEach((col, i) => {
+                    const text = document.createElementNS(svgNS, 'text');
+                    text.textContent = (col.pk ? '🔑 ' : '') + col.name;
+                    text.setAttribute('x', pos.x + 10);
+                    text.setAttribute('y', pos.y + tableHeight + i * rowHeight + 18);
+                    text.setAttribute('font-size', '12');
+                    text.setAttribute('font-family', 'Courier New');
+                    g.appendChild(text);
+                    const type = document.createElementNS(svgNS, 'text');
+                    type.textContent = col.type;
+                    type.setAttribute('x', pos.x + pos.width - 10);
+                    type.setAttribute('y', pos.y + tableHeight + i * rowHeight + 18);
+                    type.setAttribute('text-anchor', 'end');
+                    type.setAttribute('font-size', '10');
+                    type.setAttribute('fill', '#6b7280');
+                    g.appendChild(type);
+                });
+                svg.appendChild(g);
+            });
+        }
+
+        function renderDictionary(schema) {
+            const dict = document.getElementById('dictionary');
+            dict.innerHTML = '';
+            schema.tables.forEach(table => {
+                const card = document.createElement('div');
+                card.className = 'table-card';
+                let html = `<div class="table-name">${table.name}</div><ul class="column-list">`;
+                table.columns.forEach(col => {
+                    let badges = '';
+                    if (col.pk) badges += '<span class="badge badge-pk">PK</span>';
+                    if (col.fk) badges += `<span class="badge badge-fk">FK → ${col.fk.table}.${col.fk.column}</span>`;
+                    html += `<li><span class="column-name">${col.name} ${badges}</span><span>${col.type}</span></li>`;
+                });
+                html += '</ul>';
+                card.innerHTML = html;
+                dict.appendChild(card);
+            });
+        }
+
+        function exportHTML() {
+            if (!currentSchema) return alert('Please generate documentation first');
+            const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Database Documentation</title><style>body{font-family:Arial;margin:20px}h1{color:#2563eb}.section{margin:30px 0}</style></head><body><h1>Database Documentation</h1><div class="section"><h2>Table Relationships</h2>${document.getElementById('diagram').innerHTML}</div><div class="section"><h2>Data Dictionary</h2>${document.getElementById('dictionary').innerHTML}</div></body></html>`;
+            const blob = new Blob([html], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'database_documentation.html';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        async function exportPDF() {
+            if (!currentSchema) return alert('Please generate documentation first');
+            try {
+                await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+                await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+                const container = document.querySelector('.container');
+                const canvas = await html2canvas(container);
+                const imgData = canvas.toDataURL('image/png');
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF({ unit: 'px', format: [canvas.width / 2, canvas.height / 2] });
+                pdf.addImage(imgData, 'PNG', 0, 0, canvas.width / 2, canvas.height / 2);
+                pdf.save('database_documentation.pdf');
+            } catch (error) {
+                alert('Error generating PDF: ' + error.message);
+            }
+        }
+
+        function loadScript(url) {
+            return new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = url;
+                script.onload = resolve;
+                script.onerror = reject;
+                document.head.appendChild(script);
+            });
+        }
+    </script>
+    <script>
+(function() {
+    const pageName = document.title || window.location.pathname.split('/').pop();
+    
+    function logEvent(eventType, element, additionalInfo = {}) {
+        const eventData = {
+            '🕒 Timestamp': new Date().toLocaleString(),
+            '📄 Page': pageName,
+            '🎯 Event Type': eventType,
+            '🏷️ HTML Tag': element.tagName ? element.tagName.toLowerCase() : 'unknown',
+            '🆔 Element ID': element.id || 'none',
+            '🎨 CSS Classes': element.className || 'none',
+            ...additionalInfo
+        };
+        console.log('━'.repeat(60));
+        console.table(eventData);
+    }
+    
+    // Track page load
+    window.addEventListener('load', () => {
+        logEvent('PAGE_VIEW', document.body, { '📊 Info': 'Page fully loaded' });
+    });
+    
+    // Track all clicks
+    document.addEventListener('click', (e) => {
+        logEvent('CLICK', e.target, { 
+            '📍 Position': `X:${e.clientX}, Y:${e.clientY}`,
+            '🖱️ Button': e.button === 0 ? 'Left' : e.button === 2 ? 'Right' : 'Middle'
+        });
+    });
+    
+    // Track hover on interactive elements
+    document.addEventListener('mouseover', (e) => {
+        if (e.target.tagName === 'BUTTON' || e.target.tagName === 'A' || 
+            e.target.onclick || e.target.className.includes('btn') || 
+            e.target.className.includes('interactive')) {
+            logEvent('HOVER', e.target);
+        }
+    });
+    
+    // Track form inputs
+    document.addEventListener('input', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') {
+            logEvent('INPUT', e.target, { '✍️ Value': e.target.value || 'empty' });
+        }
+    });
+    
+    // Track scroll events (throttled)
+    let scrollTimeout;
+    window.addEventListener('scroll', () => {
+        clearTimeout(scrollTimeout);
+        scrollTimeout = setTimeout(() => {
+            logEvent('SCROLL', document.documentElement, { 
+                '📏 Position': `${Math.round(window.scrollY)}px`,
+                '📊 Percentage': `${Math.round((window.scrollY / (document.documentElement.scrollHeight - window.innerHeight)) * 100)}%`
+            });
+        }, 500);
+    });
+    
+    console.log('%c🎯 Event Tracker Active on: ' + pageName, 'background: #2563eb; color: white; padding: 5px 10px; border-radius: 3px; font-weight: bold;');
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+{
+  "tables": [
+    {
+      "name": "students",
+      "columns": [
+        {"name": "student_id", "type": "INT", "pk": true},
+        {"name": "first_name", "type": "VARCHAR(50)"},
+        {"name": "last_name", "type": "VARCHAR(50)"},
+        {"name": "email", "type": "VARCHAR(100)"},
+        {"name": "enrollment_date", "type": "DATE"}
+      ]
+    },
+    {
+      "name": "instructors",
+      "columns": [
+        {"name": "instructor_id", "type": "INT", "pk": true},
+        {"name": "first_name", "type": "VARCHAR(50)"},
+        {"name": "last_name", "type": "VARCHAR(50)"},
+        {"name": "email", "type": "VARCHAR(100)"},
+        {"name": "department", "type": "VARCHAR(100)"}
+      ]
+    },
+    {
+      "name": "courses",
+      "columns": [
+        {"name": "course_id", "type": "INT", "pk": true},
+        {"name": "course_code", "type": "VARCHAR(10)"},
+        {"name": "course_name", "type": "VARCHAR(200)"},
+        {"name": "credits", "type": "INT"},
+        {"name": "instructor_id", "type": "INT", "fk": {"table": "instructors", "column": "instructor_id"}}
+      ]
+    },
+    {
+      "name": "enrollments",
+      "columns": [
+        {"name": "enrollment_id", "type": "INT", "pk": true},
+        {"name": "student_id", "type": "INT", "fk": {"table": "students", "column": "student_id"}},
+        {"name": "course_id", "type": "INT", "fk": {"table": "courses", "column": "course_id"}},
+        {"name": "enrollment_date", "type": "DATE"},
+        {"name": "grade", "type": "VARCHAR(2)"}
+      ]
+    },
+    {
+      "name": "assignments",
+      "columns": [
+        {"name": "assignment_id", "type": "INT", "pk": true},
+        {"name": "course_id", "type": "INT", "fk": {"table": "courses", "column": "course_id"}},
+        {"name": "title", "type": "VARCHAR(200)"},
+        {"name": "due_date", "type": "DATE"},
+        {"name": "max_points", "type": "INT"}
+      ]
+    },
+    {
+      "name": "submissions",
+      "columns": [
+        {"name": "submission_id", "type": "INT", "pk": true},
+        {"name": "assignment_id", "type": "INT", "fk": {"table": "assignments", "column": "assignment_id"}},
+        {"name": "student_id", "type": "INT", "fk": {"table": "students", "column": "student_id"}},
+        {"name": "submission_date", "type": "TIMESTAMP"},
+        {"name": "score", "type": "INT"}
+      ]
+    }
+  ]
+}

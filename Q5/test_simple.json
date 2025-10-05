@@ -1,0 +1,20 @@
+{
+  "tables": [
+    {
+      "name": "users",
+      "columns": [
+        {"name": "id", "type": "INT", "pk": true},
+        {"name": "username", "type": "VARCHAR(50)"},
+        {"name": "email", "type": "VARCHAR(100)"}
+      ]
+    },
+    {
+      "name": "orders",
+      "columns": [
+        {"name": "id", "type": "INT", "pk": true},
+        {"name": "user_id", "type": "INT", "fk": {"table": "users", "column": "id"}},
+        {"name": "total", "type": "DECIMAL(10,2)"}
+      ]
+    }
+  ]
+}

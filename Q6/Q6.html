@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Q6 - User Event Tracker</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: Arial, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 20px; min-height: 100vh; }
+    .container { max-width: 1000px; margin: 0 auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 20px rgba(0,0,0,0.2); }
+    h1 { color: #2563eb; text-align: center; margin-bottom: 10px; }
+    .subtitle { text-align: center; color: #6b7280; margin-bottom: 30px; }
+    .info-box { background: #dbeafe; padding: 15px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #2563eb; }
+    .test-section { margin: 20px 0; padding: 20px; border: 2px solid #e5e7eb; border-radius: 8px; background: #f9fafb; }
+    h2 { color: #2563eb; margin-bottom: 15px; }
+    button { background: #2563eb; color: white; padding: 12px 24px; border: none; border-radius: 5px; font-size: 16px; cursor: pointer; margin: 5px; }
+    button:hover { background: #1e40af; }
+    .interactive-box { padding: 20px; background: #10b981; color: white; border-radius: 5px; cursor: pointer; margin: 10px 0; }
+    .interactive-box:hover { background: #059669; }
+    input, select, textarea { padding: 10px; border: 2px solid #e5e7eb; border-radius: 5px; margin: 5px; }
+    a { color: #2563eb; text-decoration: none; font-weight: 600; }
+    a:hover { text-decoration: underline; }
+    .code-block { background: #1e293b; color: #e2e8f0; padding: 15px; border-radius: 5px; overflow-x: auto; font-family: monospace; margin: 10px 0; }
+    .console-output { background: #1e293b; color: #10b981; padding: 15px; border-radius: 5px; font-family: monospace; margin: 10px 0; max-height: 300px; overflow-y: auto; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Q6 - User Event Tracker</h1>
+    <p class="subtitle">All user interactions are being tracked and logged to console</p>
+
+    <div class="info-box">
+      <strong>📌 Instructions:</strong> Open your browser's Developer Console (F12 or Cmd+Option+J on Mac) to see all tracked events!
+    </div>
+
+    <div class="test-section">
+      <h2>Test Area 1: Buttons</h2>
+      <button id="btn-primary" class="btn-primary">Primary Button</button>
+      <button id="btn-secondary" class="btn-secondary">Secondary Button</button>
+      <button class="btn-danger">Delete Button</button>
+    </div>
+
+    <div class="test-section">
+      <h2>Test Area 2: Form Elements</h2>
+      <input type="text" id="username" placeholder="Type something..." />
+      <select id="dropdown" class="form-select">
+        <option>Option 1</option>
+        <option>Option 2</option>
+        <option>Option 3</option>
+      </select>
+      <textarea id="comments" placeholder="Enter comments..." rows="3"></textarea>
+    </div>
+
+    <div class="test-section">
+      <h2>Test Area 3: Interactive Elements</h2>
+      <div class="interactive-box" id="hover-box">
+        Hover over me and click me!
+      </div>
+      <a href="#section1" class="nav-link">Link to Section 1</a> | 
+      <a href="#section2" class="nav-link">Link to Section 2</a>
+    </div>
+
+    <div class="test-section">
+      <h2>Test Area 4: Scroll Detection</h2>
+      <p>Scroll down this page to trigger scroll events (check console)</p>
+      <div style="height: 500px; background: linear-gradient(to bottom, #dbeafe, #f3e8ff); border-radius: 5px; margin: 10px 0;">
+        <p style="padding: 20px;">Scroll through this tall box...</p>
+      </div>
+    </div>
+
+    <div class="test-section">
+      <h2>Code to Add to Q1-Q5</h2>
+      <p>Copy the code below and paste it just before the closing <code>&lt;/body&gt;</code> tag in each of your Q1-Q5 HTML files:</p>
+      <div class="code-block" id="tracker-code">
+&lt;!-- Q6 Event Tracker Script --&gt;
+&lt;script&gt;
+(function() {
+    const pageName = document.title || window.location.pathname.split('/').pop();
+    
+    function logEvent(eventType, element, additionalInfo = {}) {
+        const eventData = {
+            '🕒 Timestamp': new Date().toLocaleString(),
+            '📄 Page': pageName,
+            '🎯 Event Type': eventType,
+            '🏷️ HTML Tag': element.tagName ? element.tagName.toLowerCase() : 'unknown',
+            '🆔 Element ID': element.id || 'none',
+            '🎨 CSS Classes': element.className || 'none',
+            ...additionalInfo
+        };
+        console.log('━'.repeat(60));
+        console.table(eventData);
+    }
+    
+    // Track page load
+    window.addEventListener('load', () => {
+        logEvent('PAGE_VIEW', document.body, { '📊 Info': 'Page fully loaded' });
+    });
+    
+    // Track all clicks
+    document.addEventListener('click', (e) => {
+        logEvent('CLICK', e.target, { 
+            '📍 Position': \`X:\${e.clientX}, Y:\${e.clientY}\`,
+            '🖱️ Button': e.button === 0 ? 'Left' : e.button === 2 ? 'Right' : 'Middle'
+        });
+    });
+    
+    // Track hover on interactive elements
+    document.addEventListener('mouseover', (e) => {
+        if (e.target.tagName === 'BUTTON' || e.target.tagName === 'A' || 
+            e.target.onclick || e.target.className.includes('btn') || 
+            e.target.className.includes('interactive')) {
+            logEvent('HOVER', e.target);
+        }
+    });
+    
+    // Track form inputs
+    document.addEventListener('input', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') {
+            logEvent('INPUT', e.target, { '✍️ Value': e.target.value || 'empty' });
+        }
+    });
+    
+    // Track scroll events (throttled)
+    let scrollTimeout;
+    window.addEventListener('scroll', () => {
+        clearTimeout(scrollTimeout);
+        scrollTimeout = setTimeout(() => {
+            logEvent('SCROLL', document.documentElement, { 
+                '📏 Position': \`\${Math.round(window.scrollY)}px\`,
+                '📊 Percentage': \`\${Math.round((window.scrollY / (document.documentElement.scrollHeight - window.innerHeight)) * 100)}%\`
+            });
+        }, 500);
+    });
+    
+    console.log('%c🎯 Event Tracker Active on: ' + pageName, 'background: #2563eb; color: white; padding: 5px 10px; border-radius: 3px; font-weight: bold;');
+})();
+&lt;/script&gt;
+      </div>
+      <button onclick="copyTrackerCode()">📋 Copy Code</button>
+    </div>
+
+    <div class="info-box">
+      <strong>✅ Expected Console Output:</strong>
+      <ul style="margin: 10px 0 0 20px;">
+        <li>Page load event when page opens</li>
+        <li>Click events with element details, ID, classes, and position</li>
+        <li>Hover events on interactive elements (buttons, links)</li>
+        <li>Input events when typing in form fields</li>
+        <li>Scroll events with position and percentage</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Q6 Event Tracker Script -->
+  <script>
+  (function() {
+      const pageName = document.title || window.location.pathname.split('/').pop();
+      
+      function logEvent(eventType, element, additionalInfo = {}) {
+          const eventData = {
+              '🕒 Timestamp': new Date().toLocaleString(),
+              '📄 Page': pageName,
+              '🎯 Event Type': eventType,
+              '🏷️ HTML Tag': element.tagName ? element.tagName.toLowerCase() : 'unknown',
+              '🆔 Element ID': element.id || 'none',
+              '🎨 CSS Classes': element.className || 'none',
+              ...additionalInfo
+          };
+          console.log('━'.repeat(60));
+          console.table(eventData);
+      }
+      
+      // Track page load
+      window.addEventListener('load', () => {
+          logEvent('PAGE_VIEW', document.body, { '📊 Info': 'Page fully loaded' });
+      });
+      
+      // Track all clicks
+      document.addEventListener('click', (e) => {
+          logEvent('CLICK', e.target, { 
+              '📍 Position': `X:${e.clientX}, Y:${e.clientY}`,
+              '🖱️ Button': e.button === 0 ? 'Left' : e.button === 2 ? 'Right' : 'Middle'
+          });
+      });
+      
+      // Track hover on interactive elements
+      document.addEventListener('mouseover', (e) => {
+          if (e.target.tagName === 'BUTTON' || e.target.tagName === 'A' || 
+              e.target.onclick || e.target.className.includes('btn') || 
+              e.target.className.includes('interactive')) {
+              logEvent('HOVER', e.target);
+          }
+      });
+      
+      // Track form inputs
+      document.addEventListener('input', (e) => {
+          if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') {
+              logEvent('INPUT', e.target, { '✍️ Value': e.target.value || 'empty' });
+          }
+      });
+      
+      // Track scroll events (throttled)
+      let scrollTimeout;
+      window.addEventListener('scroll', () => {
+          clearTimeout(scrollTimeout);
+          scrollTimeout = setTimeout(() => {
+              logEvent('SCROLL', document.documentElement, { 
+                  '📏 Position': `${Math.round(window.scrollY)}px`,
+                  '📊 Percentage': `${Math.round((window.scrollY / (document.documentElement.scrollHeight - window.innerHeight)) * 100)}%`
+              });
+          }, 500);
+      });
+      
+      console.log('%c🎯 Event Tracker Active on: ' + pageName, 'background: #2563eb; color: white; padding: 5px 10px; border-radius: 3px; font-weight: bold;');
+  })();
+
+  // Helper function to copy tracker code
+  function copyTrackerCode() {
+      const code = document.getElementById('tracker-code').textContent;
+      navigator.clipboard.writeText(code).then(() => {
+          alert('✅ Tracker code copied to clipboard! Now paste it in Q1-Q5 HTML files before </body> tag.');
+      });
+  }
+  </script>
+</body>
+</html>

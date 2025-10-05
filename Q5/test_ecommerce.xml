@@ -1,0 +1,40 @@
+<database>
+  <table name="customers">
+    <column name="customer_id" type="INT" pk="true"/>
+    <column name="first_name" type="VARCHAR(50)"/>
+    <column name="last_name" type="VARCHAR(50)"/>
+    <column name="email" type="VARCHAR(100)"/>
+    <column name="phone" type="VARCHAR(20)"/>
+    <column name="created_at" type="TIMESTAMP"/>
+  </table>
+  <table name="products">
+    <column name="product_id" type="INT" pk="true"/>
+    <column name="product_name" type="VARCHAR(200)"/>
+    <column name="description" type="TEXT"/>
+    <column name="price" type="DECIMAL(10,2)"/>
+    <column name="stock_quantity" type="INT"/>
+    <column name="category" type="VARCHAR(50)"/>
+  </table>
+  <table name="orders">
+    <column name="order_id" type="INT" pk="true"/>
+    <column name="customer_id" type="INT" fk-table="customers" fk-column="customer_id"/>
+    <column name="order_date" type="TIMESTAMP"/>
+    <column name="status" type="VARCHAR(20)"/>
+    <column name="total_amount" type="DECIMAL(10,2)"/>
+  </table>
+  <table name="order_items">
+    <column name="order_item_id" type="INT" pk="true"/>
+    <column name="order_id" type="INT" fk-table="orders" fk-column="order_id"/>
+    <column name="product_id" type="INT" fk-table="products" fk-column="product_id"/>
+    <column name="quantity" type="INT"/>
+    <column name="unit_price" type="DECIMAL(10,2)"/>
+    <column name="subtotal" type="DECIMAL(10,2)"/>
+  </table>
+  <table name="payments">
+    <column name="payment_id" type="INT" pk="true"/>
+    <column name="order_id" type="INT" fk-table="orders" fk-column="order_id"/>
+    <column name="payment_date" type="TIMESTAMP"/>
+    <column name="payment_method" type="VARCHAR(50)"/>
+    <column name="amount" type="DECIMAL(10,2)"/>
+  </table>
+</database>

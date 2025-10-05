@@ -1,0 +1,44 @@
+<database>
+  <table name="students">
+    <column name="student_id" type="INT" pk="true"/>
+    <column name="first_name" type="VARCHAR(50)"/>
+    <column name="last_name" type="VARCHAR(50)"/>
+    <column name="email" type="VARCHAR(100)"/>
+    <column name="enrollment_date" type="DATE"/>
+  </table>
+  <table name="instructors">
+    <column name="instructor_id" type="INT" pk="true"/>
+    <column name="first_name" type="VARCHAR(50)"/>
+    <column name="last_name" type="VARCHAR(50)"/>
+    <column name="email" type="VARCHAR(100)"/>
+    <column name="department" type="VARCHAR(100)"/>
+  </table>
+  <table name="courses">
+    <column name="course_id" type="INT" pk="true"/>
+    <column name="course_code" type="VARCHAR(10)"/>
+    <column name="course_name" type="VARCHAR(200)"/>
+    <column name="credits" type="INT"/>
+    <column name="instructor_id" type="INT" fk-table="instructors" fk-column="instructor_id"/>
+  </table>
+  <table name="enrollments">
+    <column name="enrollment_id" type="INT" pk="true"/>
+    <column name="student_id" type="INT" fk-table="students" fk-column="student_id"/>
+    <column name="course_id" type="INT" fk-table="courses" fk-column="course_id"/>
+    <column name="enrollment_date" type="DATE"/>
+    <column name="grade" type="VARCHAR(2)"/>
+  </table>
+  <table name="assignments">
+    <column name="assignment_id" type="INT" pk="true"/>
+    <column name="course_id" type="INT" fk-table="courses" fk-column="course_id"/>
+    <column name="title" type="VARCHAR(200)"/>
+    <column name="due_date" type="DATE"/>
+    <column name="max_points" type="INT"/>
+  </table>
+  <table name="submissions">
+    <column name="submission_id" type="INT" pk="true"/>
+    <column name="assignment_id" type="INT" fk-table="assignments" fk-column="assignment_id"/>
+    <column name="student_id" type="INT" fk-table="students" fk-column="student_id"/>
+    <column name="submission_date" type="TIMESTAMP"/>
+    <column name="score" type="INT"/>
+  </table>
+</database>

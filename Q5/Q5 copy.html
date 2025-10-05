@@ -1,0 +1,1387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Database Data Dictionary & Relationship Diagram Generator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1e40af;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --card-bg: rgba(255, 255, 255, 0.95);
+            --text-primary: #1f2937;
+            --text-secondary: #6b7280;
+            --border: #e5e7eb;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-gradient);
+            color: var(--text-primary);
+            line-height: 1.6;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+            text-align: center;
+            animation: slideDown 0.6s ease;
+        }
+
+        header h1 {
+            font-size: 2.2em;
+            color: var(--primary);
+            margin-bottom: 10px;
+        }
+
+        header p {
+            color: var(--text-secondary);
+            font-size: 1.1em;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid var(--border);
+            background: var(--card-bg);
+            padding: 15px 15px 0 15px;
+            border-radius: 15px 15px 0 0;
+        }
+
+        .tab {
+            padding: 12px 24px;
+            background: transparent;
+            border: none;
+            border-bottom: 3px solid transparent;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            color: var(--text-secondary);
+            transition: all 0.3s ease;
+        }
+
+        .tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        .tab:hover {
+            color: var(--primary-dark);
+        }
+
+        .tab-content {
+            display: none;
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            padding: 25px;
+            border-radius: 0 0 15px 15px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            animation: fadeIn 0.5s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        h2 {
+            color: var(--primary);
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        h3 {
+            color: var(--text-primary);
+            margin: 20px 0 10px 0;
+            font-size: 1.2em;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        label {
+            font-weight: 600;
+            color: var(--text-primary);
+            font-size: 0.95em;
+        }
+
+        select, input[type="file"] {
+            padding: 10px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s ease;
+        }
+
+        select:focus, input[type="file"]:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        textarea {
+            width: 100%;
+            height: 400px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-size: 0.9em;
+            padding: 15px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            resize: vertical;
+            line-height: 1.5;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 15px;
+        }
+
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-warning {
+            background: var(--warning);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: var(--text-secondary);
+            color: white;
+        }
+
+        #diagram-container {
+            width: 100%;
+            height: 600px;
+            background: white;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            overflow: auto;
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        svg {
+            width: 100%;
+            height: 100%;
+            min-width: 800px;
+            min-height: 600px;
+        }
+
+        .table-card {
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            background: white;
+            transition: all 0.3s ease;
+        }
+
+        .table-card:hover {
+            border-color: var(--primary);
+            box-shadow: 0 4px 12px rgba(37,99,235,0.1);
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--border);
+        }
+
+        .table-name {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        .column-count {
+            background: var(--primary);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+        }
+
+        .columns-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .columns-list li {
+            padding: 10px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .columns-list li:last-child {
+            border-bottom: none;
+        }
+
+        .column-name {
+            font-family: 'Consolas', 'Monaco', monospace;
+            font-weight: 600;
+            color: var(--text-primary);
+            font-size: 1em;
+        }
+
+        .column-meta {
+            color: var(--text-secondary);
+            font-size: 0.9em;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 0.75em;
+            font-weight: bold;
+            margin-left: 8px;
+        }
+
+        .badge-pk {
+            background: var(--success);
+            color: white;
+        }
+
+        .badge-fk {
+            background: var(--warning);
+            color: white;
+        }
+
+        pre {
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-size: 0.85em;
+            line-height: 1.6;
+            margin: 10px 0;
+        }
+
+        code {
+            font-family: 'Consolas', 'Monaco', monospace;
+            background: rgba(37,99,235,0.1);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.9em;
+        }
+
+        details {
+            margin: 15px 0;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px;
+            background: white;
+        }
+
+        summary {
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--primary);
+            padding: 10px;
+            user-select: none;
+        }
+
+        summary:hover {
+            color: var(--primary-dark);
+        }
+
+        .alert {
+            padding: 15px 20px;
+            border-radius: 8px;
+            margin: 15px 0;
+            border-left: 4px solid;
+        }
+
+        .alert-info {
+            background: rgba(37,99,235,0.1);
+            border-left-color: var(--primary);
+            color: var(--text-primary);
+        }
+
+        .alert-success {
+            background: rgba(16,185,129,0.1);
+            border-left-color: var(--success);
+            color: var(--text-primary);
+        }
+
+        .alert-warning {
+            background: rgba(245,158,11,0.1);
+            border-left-color: var(--warning);
+            color: var(--text-primary);
+        }
+
+        .example-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .example-btn {
+            padding: 15px;
+            background: white;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .example-btn:hover {
+            border-color: var(--primary);
+            background: rgba(37,99,235,0.05);
+            transform: translateY(-2px);
+        }
+
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: white;
+            margin-top: 30px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .controls {
+                grid-template-columns: 1fr;
+            }
+            header h1 {
+                font-size: 1.5em;
+            }
+            .btn-group {
+                flex-direction: column;
+            }
+            button {
+                width: 100%;
+            }
+        }
+
+        ol, ul {
+            margin-left: 20px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📊 Database Data Dictionary & ER Diagram Generator</h1>
+            <p>Generate professional database documentation with table-relationship diagrams</p>
+        </header>
+
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('input')">📝 Input Schema</button>
+            <button class="tab" onclick="switchTab('diagram')">🔗 Relationship Diagram</button>
+            <button class="tab" onclick="switchTab('dictionary')">📚 Data Dictionary</button>
+            <button class="tab" onclick="switchTab('instructions')">📖 Instructions</button>
+            <button class="tab" onclick="switchTab('examples')">💡 Examples</button>
+        </div>
+
+        <!-- Input Tab -->
+        <div id="input-tab" class="tab-content active">
+            <h2>🔧 Configure Input</h2>
+
+            <div class="controls">
+                <div class="control-group">
+                    <label for="format">Input Format</label>
+                    <select id="format">
+                        <option value="json">JSON (Recommended)</option>
+                        <option value="xml">XML</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label for="fileInput">Or Upload File</label>
+                    <input type="file" id="fileInput" accept=".json,.xml,application/json,application/xml" />
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label for="input">Paste Your Database Schema Here</label>
+                <textarea id="input" spellcheck="false">{
+  "tables": [
+    {
+      "name": "users",
+      "description": "User accounts table",
+      "columns": [
+        {"name": "id", "type": "INT", "pk": true, "description": "Primary key"},
+        {"name": "username", "type": "VARCHAR(50)", "description": "Unique username"},
+        {"name": "email", "type": "VARCHAR(100)", "description": "User email address"},
+        {"name": "created_at", "type": "TIMESTAMP", "description": "Account creation date"}
+      ]
+    },
+    {
+      "name": "orders",
+      "description": "Customer orders table",
+      "columns": [
+        {"name": "id", "type": "INT", "pk": true, "description": "Primary key"},
+        {"name": "user_id", "type": "INT", "fk": {"table": "users", "column": "id"}, "description": "Foreign key to users"},
+        {"name": "total", "type": "DECIMAL(10,2)", "description": "Order total amount"},
+        {"name": "order_date", "type": "TIMESTAMP", "description": "Order creation date"}
+      ]
+    }
+  ]
+}</textarea>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn-primary" onclick="parseAndGenerate()">🚀 Generate Documentation</button>
+                <button class="btn-secondary" onclick="resetAll()">🔄 Reset</button>
+            </div>
+        </div>
+
+        <!-- Diagram Tab -->
+        <div id="diagram-tab" class="tab-content">
+            <h2>🔗 Table-Relationship Diagram</h2>
+            <div id="diagram-container">
+                <svg id="svgRoot" xmlns="http://www.w3.org/2000/svg"></svg>
+            </div>
+            <div class="btn-group">
+                <button class="btn-primary" onclick="exportHTML()">📄 Export as HTML</button>
+                <button class="btn-warning" onclick="exportPDF()">📑 Export as PDF</button>
+            </div>
+        </div>
+
+        <!-- Dictionary Tab -->
+        <div id="dictionary-tab" class="tab-content">
+            <h2>📚 Data Dictionary (Glossary)</h2>
+            <div id="glossary"></div>
+        </div>
+
+        <!-- Instructions Tab -->
+        <div id="instructions-tab" class="tab-content">
+            <h2>📖 How to Use This Tool</h2>
+
+            <div class="alert alert-info">
+                <strong>🎯 Quick Start:</strong> Click "Examples" tab → Choose an example → Click "Generate Documentation"
+            </div>
+
+            <h3>📝 Step-by-Step Guide</h3>
+
+            <details open>
+                <summary><strong>Step 1: Extract Schema from Your Database</strong></summary>
+
+                <h4 style="margin-top:15px; color: var(--primary);">MySQL / MariaDB</h4>
+                <p>Run this query to get complete schema with relationships:</p>
+                <pre>SELECT 
+    c.TABLE_NAME,
+    c.COLUMN_NAME,
+    c.DATA_TYPE,
+    c.COLUMN_KEY,
+    k.REFERENCED_TABLE_NAME,
+    k.REFERENCED_COLUMN_NAME
+FROM information_schema.COLUMNS c
+LEFT JOIN information_schema.KEY_COLUMN_USAGE k 
+    ON c.TABLE_NAME = k.TABLE_NAME 
+    AND c.COLUMN_NAME = k.COLUMN_NAME
+    AND k.REFERENCED_TABLE_NAME IS NOT NULL
+WHERE c.TABLE_SCHEMA = 'your_database_name'
+ORDER BY c.TABLE_NAME, c.ORDINAL_POSITION;</pre>
+
+                <h4 style="margin-top:15px; color: var(--primary);">PostgreSQL</h4>
+                <pre>SELECT 
+    c.table_name,
+    c.column_name,
+    c.data_type,
+    CASE WHEN pk.column_name IS NOT NULL THEN 'PK' ELSE '' END as is_primary,
+    fk.foreign_table_name,
+    fk.foreign_column_name
+FROM information_schema.columns c
+LEFT JOIN (
+    SELECT ku.table_name, ku.column_name
+    FROM information_schema.table_constraints tc
+    JOIN information_schema.key_column_usage ku
+        ON tc.constraint_name = ku.constraint_name
+    WHERE tc.constraint_type = 'PRIMARY KEY'
+) pk ON c.table_name = pk.table_name AND c.column_name = pk.column_name
+LEFT JOIN (
+    SELECT
+        kcu.table_name,
+        kcu.column_name,
+        ccu.table_name AS foreign_table_name,
+        ccu.column_name AS foreign_column_name
+    FROM information_schema.table_constraints tc
+    JOIN information_schema.key_column_usage kcu
+        ON tc.constraint_name = kcu.constraint_name
+    JOIN information_schema.constraint_column_usage ccu
+        ON ccu.constraint_name = tc.constraint_name
+    WHERE tc.constraint_type = 'FOREIGN KEY'
+) fk ON c.table_name = fk.table_name AND c.column_name = fk.column_name
+WHERE c.table_schema = 'public'
+ORDER BY c.table_name;</pre>
+
+                <h4 style="margin-top:15px; color: var(--primary);">SQLite</h4>
+                <pre>-- For each table, run:
+PRAGMA table_info(your_table_name);
+
+-- To get foreign keys:
+PRAGMA foreign_key_list(your_table_name);</pre>
+
+                <h4 style="margin-top:15px; color: var(--primary);">SQL Server</h4>
+                <pre>SELECT 
+    t.TABLE_NAME,
+    c.COLUMN_NAME,
+    c.DATA_TYPE,
+    CASE WHEN pk.COLUMN_NAME IS NOT NULL THEN 'PK' ELSE '' END AS IS_PRIMARY,
+    fk.REFERENCED_TABLE,
+    fk.REFERENCED_COLUMN
+FROM INFORMATION_SCHEMA.COLUMNS c
+JOIN INFORMATION_SCHEMA.TABLES t ON c.TABLE_NAME = t.TABLE_NAME
+LEFT JOIN (
+    SELECT ku.TABLE_NAME, ku.COLUMN_NAME
+    FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS tc
+    JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE ku
+        ON tc.CONSTRAINT_NAME = ku.CONSTRAINT_NAME
+    WHERE tc.CONSTRAINT_TYPE = 'PRIMARY KEY'
+) pk ON c.TABLE_NAME = pk.TABLE_NAME AND c.COLUMN_NAME = pk.COLUMN_NAME
+LEFT JOIN (
+    SELECT 
+        cu.TABLE_NAME,
+        cu.COLUMN_NAME,
+        pk.TABLE_NAME AS REFERENCED_TABLE,
+        pt.COLUMN_NAME AS REFERENCED_COLUMN
+    FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS rc
+    JOIN INFORMATION_SCHEMA.TABLE_CONSTRAINTS fk 
+        ON rc.CONSTRAINT_NAME = fk.CONSTRAINT_NAME
+    JOIN INFORMATION_SCHEMA.TABLE_CONSTRAINTS pk 
+        ON rc.UNIQUE_CONSTRAINT_NAME = pk.CONSTRAINT_NAME
+    JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE cu 
+        ON fk.CONSTRAINT_NAME = cu.CONSTRAINT_NAME
+    JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE pt 
+        ON pk.CONSTRAINT_NAME = pt.CONSTRAINT_NAME
+) fk ON c.TABLE_NAME = fk.TABLE_NAME AND c.COLUMN_NAME = fk.COLUMN_NAME
+WHERE t.TABLE_SCHEMA = 'dbo'
+ORDER BY t.TABLE_NAME;</pre>
+            </details>
+
+            <details>
+                <summary><strong>Step 2: Convert to JSON Format</strong></summary>
+                <p style="margin-top:10px;">Transform your query results into this JSON structure:</p>
+                <pre>{
+  "tables": [
+    {
+      "name": "table_name",
+      "description": "Optional table description",
+      "columns": [
+        {
+          "name": "column_name",
+          "type": "DATA_TYPE",
+          "pk": true,  // true if primary key
+          "fk": {      // include if foreign key
+            "table": "referenced_table_name",
+            "column": "referenced_column_name"
+          },
+          "description": "Optional column description"
+        }
+      ]
+    }
+  ]
+}</pre>
+            </details>
+
+            <details>
+                <summary><strong>Step 3: Generate Documentation</strong></summary>
+                <ol>
+                    <li>Go to <strong>"Input Schema"</strong> tab</li>
+                    <li>Select format (JSON or XML)</li>
+                    <li>Paste your schema or upload a file</li>
+                    <li>Click <strong>"🚀 Generate Documentation"</strong> button</li>
+                    <li>View results in <strong>"Relationship Diagram"</strong> and <strong>"Data Dictionary"</strong> tabs</li>
+                </ol>
+            </details>
+
+            <details>
+                <summary><strong>Step 4: Export Documentation</strong></summary>
+                <ul>
+                    <li><strong>HTML Export:</strong> Creates a standalone HTML file with complete documentation</li>
+                    <li><strong>PDF Export:</strong> Generates a professional PDF document (requires internet connection)</li>
+                </ul>
+                <p style="margin-top:10px;">Both exports include the relationship diagram and complete data dictionary.</p>
+            </details>
+
+            <div class="alert alert-success">
+                <strong>💡 Pro Tip:</strong> You can upload JSON/XML files directly using the "Upload File" option!
+            </div>
+
+            <h3>📋 Supported Input Formats</h3>
+
+            <details>
+                <summary><strong>JSON Format (Recommended)</strong></summary>
+                <pre>{
+  "tables": [
+    {
+      "name": "users",
+      "description": "User accounts",
+      "columns": [
+        {"name": "id", "type": "INT", "pk": true},
+        {"name": "email", "type": "VARCHAR(100)"},
+        {"name": "created_at", "type": "TIMESTAMP"}
+      ]
+    },
+    {
+      "name": "posts",
+      "columns": [
+        {"name": "id", "type": "INT", "pk": true},
+        {"name": "user_id", "type": "INT", "fk": {"table": "users", "column": "id"}},
+        {"name": "title", "type": "VARCHAR(200)"}
+      ]
+    }
+  ]
+}</pre>
+            </details>
+
+            <details>
+                <summary><strong>XML Format</strong></summary>
+                <pre>&lt;database&gt;
+  &lt;table name="users" description="User accounts"&gt;
+    &lt;column name="id" type="INT" pk="true"/&gt;
+    &lt;column name="email" type="VARCHAR(100)"/&gt;
+  &lt;/table&gt;
+  &lt;table name="posts"&gt;
+    &lt;column name="id" type="INT" pk="true"/&gt;
+    &lt;column name="user_id" type="INT" fk-table="users" fk-column="id"/&gt;
+  &lt;/table&gt;
+&lt;/database&gt;</pre>
+            </details>
+        </div>
+
+        <!-- Examples Tab -->
+        <div id="examples-tab" class="tab-content">
+            <h2>💡 Example Database Schemas</h2>
+
+            <div class="alert alert-info">
+                <strong>Click any example below to load it, then click "Generate Documentation"</strong>
+            </div>
+
+            <div class="example-grid">
+                <button class="example-btn" onclick="loadExample('simple')">
+                    🔰 Simple<br><small>Users & Orders</small>
+                </button>
+                <button class="example-btn" onclick="loadExample('blog')">
+                    📝 Blog System<br><small>Users, Posts, Comments</small>
+                </button>
+                <button class="example-btn" onclick="loadExample('ecommerce')">
+                    🛒 E-Commerce<br><small>Products, Customers, Orders</small>
+                </button>
+                <button class="example-btn" onclick="loadExample('school')">
+                    🎓 School<br><small>Students, Courses, Enrollments</small>
+                </button>
+                <button class="example-btn" onclick="loadExample('library')">
+                    📚 Library<br><small>Books, Members, Loans</small>
+                </button>
+                <button class="example-btn" onclick="loadExample('hospital')">
+                    🏥 Hospital<br><small>Patients, Doctors, Appointments</small>
+                </button>
+            </div>
+        </div>
+
+        <footer>
+            <p>💡 Generate professional database documentation in seconds!</p>
+            <p style="margin-top: 10px; font-size: 0.9em;">Built with ❤️ for database administrators and developers</p>
+        </footer>
+    </div>
+
+    <script>
+        const svgNS = 'http://www.w3.org/2000/svg';
+        const svg = document.getElementById('svgRoot');
+        const input = document.getElementById('input');
+        const fileInput = document.getElementById('fileInput');
+        const formatSel = document.getElementById('format');
+        let currentSchema = null;
+
+        // Tab switching
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.getElementById(tabName + '-tab').classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        // File upload handler
+        fileInput.addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const text = await file.text();
+            input.value = text;
+            formatSel.value = file.name.endsWith('.xml') ? 'xml' : 'json';
+        });
+
+        // Main parsing and generation function
+        function parseAndGenerate() {
+            try {
+                const format = formatSel.value;
+                let schema;
+                
+                if (format === 'json') {
+                    schema = JSON.parse(input.value);
+                } else {
+                    schema = parseXML(input.value);
+                }
+                
+                schema = normalizeSchema(schema);
+                currentSchema = schema;
+                
+                renderDiagram(schema);
+                renderGlossary(schema);
+                
+                alert('✅ Documentation generated successfully! Check the "Relationship Diagram" and "Data Dictionary" tabs.');
+                
+            } catch (err) {
+                alert('❌ Error: ' + err.message + '\n\nPlease check your input format.');
+                console.error(err);
+            }
+        }
+
+        // XML Parser
+        function parseXML(xmlText) {
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(xmlText, 'application/xml');
+            
+            const parseError = doc.querySelector('parsererror');
+            if (parseError) {
+                throw new Error('Invalid XML format');
+            }
+            
+            const tables = Array.from(doc.querySelectorAll('table')).map(t => ({
+                name: t.getAttribute('name'),
+                description: t.getAttribute('description') || '',
+                columns: Array.from(t.querySelectorAll('column')).map(c => {
+                    const col = {
+                        name: c.getAttribute('name'),
+                        type: c.getAttribute('type') || 'VARCHAR',
+                        description: c.getAttribute('description') || ''
+                    };
+                    
+                    if (c.getAttribute('pk') === 'true') {
+                        col.pk = true;
+                    }
+                    
+                    if (c.getAttribute('fk-table')) {
+                        col.fk = {
+                            table: c.getAttribute('fk-table'),
+                            column: c.getAttribute('fk-column')
+                        };
+                    }
+                    
+                    return col;
+                })
+            }));
+            
+            return { tables };
+        }
+
+        // Schema normalizer
+        function normalizeSchema(schema) {
+            if (schema.tables && Array.isArray(schema.tables)) {
+                return schema;
+            }
+            if (Array.isArray(schema)) {
+                return { tables: schema };
+            }
+            throw new Error('Invalid schema format. Expected {tables: [...]} structure.');
+        }
+
+        // Render ER Diagram
+        function renderDiagram(schema) {
+            svg.innerHTML = '';
+            
+            const padding = 50;
+            const tableWidth = 250;
+            const tableHeaderHeight = 45;
+            const rowHeight = 30;
+            const cols = Math.ceil(Math.sqrt(schema.tables.length));
+            const hSpacing = 400;
+            const vSpacing = 300;
+            
+            // Calculate positions for each table
+            const positions = schema.tables.map((table, idx) => {
+                const col = idx % cols;
+                const row = Math.floor(idx / cols);
+                const tableHeight = tableHeaderHeight + table.columns.length * rowHeight;
+                
+                return {
+                    table,
+                    x: padding + col * hSpacing,
+                    y: padding + row * vSpacing,
+                    width: tableWidth,
+                    height: tableHeight
+                };
+            });
+            
+            // Set SVG dimensions
+            const svgWidth = padding * 2 + cols * hSpacing;
+            const svgHeight = padding * 2 + Math.ceil(schema.tables.length / cols) * vSpacing + 200;
+            svg.setAttribute('viewBox', `0 0 ${svgWidth} ${svgHeight}`);
+            
+            // Add arrow marker definition
+            const defs = document.createElementNS(svgNS, 'defs');
+            defs.innerHTML = '<marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><polygon points="0 0, 10 3, 0 6" fill="#2563eb" /></marker>';
+            svg.appendChild(defs);
+            
+            // Draw relationships (foreign keys)
+            schema.tables.forEach((table, idx) => {
+                table.columns.forEach(col => {
+                    if (col.fk && col.fk.table) {
+                        const fromPos = positions[idx];
+                        const toIdx = schema.tables.findIndex(t => t.name === col.fk.table);
+                        
+                        if (toIdx >= 0) {
+                            const toPos = positions[toIdx];
+                            
+                            // Draw line from source table to target table
+                            const line = document.createElementNS(svgNS, 'line');
+                            line.setAttribute('x1', fromPos.x + fromPos.width);
+                            line.setAttribute('y1', fromPos.y + fromPos.height / 2);
+                            line.setAttribute('x2', toPos.x);
+                            line.setAttribute('y2', toPos.y + toPos.height / 2);
+                            line.setAttribute('stroke', '#2563eb');
+                            line.setAttribute('stroke-width', '2');
+                            line.setAttribute('marker-end', 'url(#arrowhead)');
+                            line.setAttribute('opacity', '0.6');
+                            svg.appendChild(line);
+                            
+                            // Add label
+                            const label = document.createElementNS(svgNS, 'text');
+                            label.textContent = col.name;
+                            label.setAttribute('x', (fromPos.x + fromPos.width + toPos.x) / 2);
+                            label.setAttribute('y', (fromPos.y + fromPos.height / 2 + toPos.y + toPos.height / 2) / 2 - 5);
+                            label.setAttribute('text-anchor', 'middle');
+                            label.setAttribute('font-size', '11');
+                            label.setAttribute('fill', '#6b7280');
+                            svg.appendChild(label);
+                        }
+                    }
+                });
+            });
+            
+            // Draw tables
+            positions.forEach(pos => {
+                const g = document.createElementNS(svgNS, 'g');
+                g.setAttribute('transform', `translate(${pos.x}, ${pos.y})`);
+                
+                // Table background
+                const rect = document.createElementNS(svgNS, 'rect');
+                rect.setAttribute('width', pos.width);
+                rect.setAttribute('height', pos.height);
+                rect.setAttribute('fill', 'white');
+                rect.setAttribute('stroke', '#2563eb');
+                rect.setAttribute('stroke-width', '2');
+                rect.setAttribute('rx', '10');
+                g.appendChild(rect);
+                
+                // Table header
+                const header = document.createElementNS(svgNS, 'rect');
+                header.setAttribute('width', pos.width);
+                header.setAttribute('height', tableHeaderHeight);
+                header.setAttribute('fill', '#2563eb');
+                header.setAttribute('rx', '10');
+                g.appendChild(header);
+                
+                // Fix header bottom corners
+                const headerFix = document.createElementNS(svgNS, 'rect');
+                headerFix.setAttribute('width', pos.width);
+                headerFix.setAttribute('height', '10');
+                headerFix.setAttribute('y', tableHeaderHeight - 10);
+                headerFix.setAttribute('fill', '#2563eb');
+                g.appendChild(headerFix);
+                
+                // Table name
+                const title = document.createElementNS(svgNS, 'text');
+                title.textContent = pos.table.name;
+                title.setAttribute('x', pos.width / 2);
+                title.setAttribute('y', tableHeaderHeight / 2 + 5);
+                title.setAttribute('text-anchor', 'middle');
+                title.setAttribute('font-weight', 'bold');
+                title.setAttribute('font-size', '16');
+                title.setAttribute('fill', 'white');
+                g.appendChild(title);
+                
+                // Columns
+                pos.table.columns.forEach((col, idx) => {
+                    const yPos = tableHeaderHeight + idx * rowHeight + 20;
+                    
+                    // Column name
+                    const text = document.createElementNS(svgNS, 'text');
+                    let displayName = col.name;
+                    if (col.pk) displayName = '🔑 ' + displayName;
+                    text.textContent = displayName;
+                    text.setAttribute('x', '15');
+                    text.setAttribute('y', yPos);
+                    text.setAttribute('font-size', '13');
+                    text.setAttribute('font-family', 'Consolas, Monaco, monospace');
+                    g.appendChild(text);
+                    
+                    // Column type
+                    const typeText = document.createElementNS(svgNS, 'text');
+                    typeText.textContent = col.type;
+                    typeText.setAttribute('x', pos.width - 15);
+                    typeText.setAttribute('y', yPos);
+                    typeText.setAttribute('text-anchor', 'end');
+                    typeText.setAttribute('font-size', '11');
+                    typeText.setAttribute('fill', '#6b7280');
+                    g.appendChild(typeText);
+                    
+                    // Separator line
+                    if (idx < pos.table.columns.length - 1) {
+                        const line = document.createElementNS(svgNS, 'line');
+                        line.setAttribute('x1', '10');
+                        line.setAttribute('x2', pos.width - 10);
+                        line.setAttribute('y1', yPos + 10);
+                        line.setAttribute('y2', yPos + 10);
+                        line.setAttribute('stroke', '#e5e7eb');
+                        line.setAttribute('stroke-width', '1');
+                        g.appendChild(line);
+                    }
+                });
+                
+                svg.appendChild(g);
+            });
+        }
+
+        // Render Glossary/Data Dictionary
+        function renderGlossary(schema) {
+            const glossary = document.getElementById('glossary');
+            glossary.innerHTML = '';
+            
+            if (schema.tables.length === 0) {
+                glossary.innerHTML = '<p class="alert alert-warning">No tables found in schema.</p>';
+                return;
+            }
+            
+            schema.tables.forEach(table => {
+                const card = document.createElement('div');
+                card.className = 'table-card';
+                
+                let html = `
+                    <div class="table-header">
+                        <div>
+                            <div class="table-name">${table.name}</div>
+                            ${table.description ? `<div style="color: #6b7280; font-size: 0.9em; margin-top: 5px;">${table.description}</div>` : ''}
+                        </div>
+                        <span class="column-count">${table.columns.length} columns</span>
+                    </div>
+                    <ul class="columns-list">
+                `;
+                
+                table.columns.forEach(col => {
+                    let badges = '';
+                    if (col.pk) {
+                        badges += '<span class="badge badge-pk">PRIMARY KEY</span>';
+                    }
+                    if (col.fk) {
+                        badges += `<span class="badge badge-fk">FK → ${col.fk.table}.${col.fk.column}</span>`;
+                    }
+                    
+                    html += `
+                        <li>
+                            <div>
+                                <div class="column-name">${col.name} ${badges}</div>
+                                ${col.description ? `<div style="color: #6b7280; font-size: 0.85em; margin-top: 3px;">${col.description}</div>` : ''}
+                            </div>
+                            <span class="column-meta">${col.type}</span>
+                        </li>
+                    `;
+                });
+                
+                html += '</ul>';
+                card.innerHTML = html;
+                glossary.appendChild(card);
+            });
+        }
+
+        // Export to HTML
+        function exportHTML() {
+            if (!currentSchema) {
+                alert('❌ Please generate documentation first!');
+                return;
+            }
+            
+            const diagramHTML = document.getElementById('diagram-container').outerHTML;
+            const glossaryHTML = document.getElementById('glossary').outerHTML;
+            
+            const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Database Documentation</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background: #f9fafb; }
+        h1 { color: #2563eb; }
+        .section { background: white; padding: 20px; margin: 20px 0; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+    </style>
+</head>
+<body>
+    <h1>📊 Database Documentation</h1>
+    <div class="section">
+        <h2>Table Relationship Diagram</h2>
+        ${diagramHTML}
+    </div>
+    <div class="section">
+        <h2>Data Dictionary</h2>
+        ${glossaryHTML}
+    </div>
+</body>
+</html>`;
+            
+            const blob = new Blob([html], { type: 'text/html' });
+            downloadFile(blob, 'database_documentation.html');
+        }
+
+        // Export to PDF
+        async function exportPDF() {
+            if (!currentSchema) {
+                alert('❌ Please generate documentation first!');
+                return;
+            }
+            
+            try {
+                // Load libraries
+                await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+                await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+                
+                const container = document.querySelector('.container');
+                const canvas = await html2canvas(container, {
+                    scale: 2,
+                    useCORS: true,
+                    logging: false
+                });
+                
+                const imgData = canvas.toDataURL('image/png');
+                const { jsPDF } = window.jspdf;
+                
+                const pdf = new jsPDF({
+                    unit: 'px',
+                    format: [canvas.width / 2, canvas.height / 2],
+                    hotfixes: ['px_scaling']
+                });
+                
+                pdf.addImage(imgData, 'PNG', 0, 0, canvas.width / 2, canvas.height / 2);
+                pdf.save('database_documentation.pdf');
+                
+            } catch (err) {
+                alert('❌ Error generating PDF: ' + err.message);
+                console.error(err);
+            }
+        }
+
+        // Load external script
+        function loadScript(url) {
+            return new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = url;
+                script.onload = resolve;
+                script.onerror = reject;
+                document.head.appendChild(script);
+            });
+        }
+
+        // Download file helper
+        function downloadFile(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // Example schemas
+        function loadExample(type) {
+            const examples = {
+                simple: {
+                    tables: [
+                        {
+                            name: "users",
+                            description: "User accounts",
+                            columns: [
+                                { name: "id", type: "INT", pk: true, description: "Primary key" },
+                                { name: "username", type: "VARCHAR(50)", description: "Unique username" },
+                                { name: "email", type: "VARCHAR(100)", description: "Email address" }
+                            ]
+                        },
+                        {
+                            name: "orders",
+                            description: "Customer orders",
+                            columns: [
+                                { name: "id", type: "INT", pk: true },
+                                { name: "user_id", type: "INT", fk: { table: "users", column: "id" }, description: "Foreign key to users" },
+                                { name: "total", type: "DECIMAL(10,2)", description: "Order total" }
+                            ]
+                        }
+                    ]
+                },
+                blog: {
+                    tables: [
+                        {
+                            name: "users",
+                            description: "Blog users",
+                            columns: [
+                                { name: "id", type: "INT", pk: true },
+                                { name: "username", type: "VARCHAR(50)" },
+                                { name: "email", type: "VARCHAR(100)" }
+                            ]
+                        },
+                        {
+                            name: "posts",
+                            description: "Blog posts",
+                            columns: [
+                                { name: "id", type: "INT", pk: true },
+                                { name: "user_id", type: "INT", fk: { table: "users", column: "id" } },
+                                { name: "title", type: "VARCHAR(200)" },
+                                { name: "content", type: "TEXT" }
+                            ]
+                        },
+                        {
+                            name: "comments",
+                            description: "Post comments",
+                            columns: [
+                                { name: "id", type: "INT", pk: true },
+                                { name: "post_id", type: "INT", fk: { table: "posts", column: "id" } },
+                                { name: "user_id", type: "INT", fk: { table: "users", column: "id" } },
+                                { name: "comment", type: "TEXT" }
+                            ]
+                        }
+                    ]
+                },
+                ecommerce: {
+                    tables: [
+                        {
+                            name: "customers",
+                            columns: [
+                                { name: "id", type: "INT", pk: true },
+                                { name: "name", type: "VARCHAR(100)" },
+                                { name: "email", type: "VARCHAR(100)" }
+                            ]
+                        },
+                        {
+                            name: "products",
+                            columns: [
+                                { name: "id", type: "INT", pk: true },
+                                { name: "name", type: "VARCHAR(200)" },
+                                { name: "price", type: "DECIMAL(10,2)" }
+                            ]
+                        },
+                        {
+                            name: "orders",
+                            columns: [
+                                { name: "id", type: "INT", pk: true },
+                                { name: "customer_id", type: "INT", fk: { table: "customers", column: "id" } },
+                                { name: "order_date", type: "TIMESTAMP" }
+                            ]
+                        },
+                        {
+                            name: "order_items",
+                            columns: [
+                                { name: "id", type: "INT", pk: true },
+                                { name: "order_id", type: "INT", fk: { table: "orders", column: "id" } },
+                                { name: "product_id", type: "INT", fk: { table: "products", column: "id" } },
+                                { name: "quantity", type: "INT" }
+                            ]
+                        }
+                    ]
+                },
+                school: {
+                    tables: [
+                        {
+                            name: "students",
+                            columns: [
+                                { name: "id", type: "INT", pk: true },
+                                { name: "name", type: "VARCHAR(100)" },
+                                { name: "email", type: "VARCHAR(100)" }
+                            ]
+                        },
+                        {
+                            name: "courses",
+                            columns: [
+                                { name: "id", type: "INT", pk: true },
+                                { name: "name", type: "VARCHAR(200)" },
+                                { name: "credits", type: "INT" }
+                            ]
+                        },
+                        {
+                            name: "enrollments",
+                            columns: [
+                                { name: "id", type: "INT", pk: true },
+                                { name: "student_id", type: "INT", fk: { table: "students", column: "id" } },
+                                { name: "course_id", type: "INT", fk: { table: "courses", column: "id" } },
+                                { name: "grade", type: "VARCHAR(2)" }
+                            ]
+                        }
+                    ]
+                },
+                library: {
+                    tables: [
+                        {
+                            name: "books",
+                            columns: [
+                                { name: "id", type: "INT", pk: true },
+                                { name: "title", type: "VARCHAR(200)" },
+                                { name: "isbn", type: "VARCHAR(13)" }
+                            ]
+                        },
+                        {
+                            name: "members",
+                            columns: [
+                                { name: "id", type: "INT", pk: true },
+                                { name: "name", type: "VARCHAR(100)" },
+                                { name: "membership_date", type: "DATE" }
+                            ]
+                        },
+                        {
+                            name: "loans",
+                            columns: [
+                                { name: "id", type: "INT", pk: true },
+                                { name: "book_id", type: "INT", fk: { table: "books", column: "id" } },
+                                { name: "member_id", type: "INT", fk: { table: "members", column: "id" } },
+                                { name: "loan_date", type: "DATE" },
+                                { name: "return_date", type: "DATE" }
+                            ]
+                        }
+                    ]
+                },
+                hospital: {
+                    tables: [
+                        {
+                            name: "patients",
+                            columns: [
+                                { name: "id", type: "INT", pk: true },
+                                { name: "name", type: "VARCHAR(100)" },
+                                { name: "dob", type: "DATE" }
+                            ]
+                        },
+                        {
+                            name: "doctors",
+                            columns: [
+                                { name: "id", type: "INT", pk: true },
+                                { name: "name", type: "VARCHAR(100)" },
+                                { name: "specialization", type: "VARCHAR(100)" }
+                            ]
+                        },
+                        {
+                            name: "appointments",
+                            columns: [
+                                { name: "id", type: "INT", pk: true },
+                                { name: "patient_id", type: "INT", fk: { table: "patients", column: "id" } },
+                                { name: "doctor_id", type: "INT", fk: { table: "doctors", column: "id" } },
+                                { name: "appointment_date", type: "TIMESTAMP" }
+                            ]
+                        }
+                    ]
+                }
+            };
+            
+            input.value = JSON.stringify(examples[type], null, 2);
+            formatSel.value = 'json';
+            alert(`✅ ${type.charAt(0).toUpperCase() + type.slice(1)} example loaded! Now click "Generate Documentation"`);
+        }
+
+        // Reset function
+        function resetAll() {
+            if (confirm('Are you sure you want to reset everything?')) {
+                input.value = '';
+                svg.innerHTML = '';
+                document.getElementById('glossary').innerHTML = '';
+                currentSchema = null;
+                formatSel.value = 'json';
+                alert('✅ Reset complete!');
+            }
+        }
+    </script>
+</body>
+</html>

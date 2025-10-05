@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jigsaw Puzzle Maker</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    body { 
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      text-align: center;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+      color: #fff;
+    }
+    
+    h1 {
+      font-size: 2.5em;
+      margin-bottom: 30px;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+      animation: fadeInDown 0.8s ease;
+    }
+    
+    #controls { 
+      margin: 20px auto;
+      padding: 25px;
+      background: rgba(255,255,255,0.95);
+      border-radius: 15px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+      max-width: 700px;
+      animation: fadeInUp 0.8s ease;
+    }
+    
+    #controls label {
+      display: block;
+      color: #333;
+      font-weight: 600;
+      margin-bottom: 10px;
+      font-size: 1.1em;
+    }
+    
+    #imgInput {
+      padding: 12px;
+      border: 2px dashed #667eea;
+      border-radius: 8px;
+      background: #f8f9ff;
+      cursor: pointer;
+      width: 100%;
+      max-width: 400px;
+      margin: 10px auto;
+      transition: all 0.3s ease;
+      font-size: 1em;
+    }
+    
+    #imgInput:hover {
+      border-color: #764ba2;
+      background: #fff;
+    }
+    
+    .controls-row {
+      display: flex;
+      gap: 15px;
+      justify-content: center;
+      align-items: center;
+      margin-top: 20px;
+      flex-wrap: wrap;
+    }
+    
+    #difficulty {
+      padding: 12px 20px;
+      border: 2px solid #667eea;
+      border-radius: 8px;
+      background: white;
+      cursor: pointer;
+      font-size: 1em;
+      font-weight: 600;
+      color: #333;
+      transition: all 0.3s ease;
+      min-width: 150px;
+    }
+    
+    #difficulty:hover {
+      border-color: #764ba2;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    
+    button {
+      padding: 12px 35px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 1.1em;
+      font-weight: 600;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 15px rgba(102,126,234,0.4);
+    }
+    
+    button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(102,126,234,0.6);
+    }
+    
+    button:active {
+      transform: translateY(0);
+    }
+    
+    #puzzle-container {
+      margin: 30px auto;
+      animation: fadeIn 1s ease;
+    }
+    
+    #puzzle-board { 
+      display: grid;
+      margin: 0 auto;
+      border: 3px solid rgba(255,255,255,0.8);
+      background: white;
+      width: 600px;
+      height: 600px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    
+    .piece {
+      background-size: 600px 600px;
+      cursor: grab;
+      border: 1px solid rgba(0,0,0,0.1);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      position: relative;
+    }
+    
+    .piece:hover {
+      transform: scale(1.05);
+      box-shadow: 0 0 15px rgba(102,126,234,0.5);
+      z-index: 10;
+      border-color: #667eea;
+    }
+    
+    .piece:active { 
+      cursor: grabbing;
+      transform: scale(1.1);
+    }
+    
+    #stats {
+      margin-top: 20px;
+      color: white;
+      font-size: 1.2em;
+      text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+    }
+    
+    .success-message {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0);
+      background: white;
+      padding: 40px 60px;
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+      z-index: 1000;
+      animation: popIn 0.5s ease forwards;
+    }
+    
+    .success-message h2 {
+      color: #667eea;
+      font-size: 2.5em;
+      margin-bottom: 15px;
+    }
+    
+    .success-message p {
+      color: #666;
+      font-size: 1.2em;
+    }
+    
+    @keyframes fadeInDown {
+      from { opacity: 0; transform: translateY(-30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    
+    @keyframes popIn {
+      0% { transform: translate(-50%, -50%) scale(0); }
+      50% { transform: translate(-50%, -50%) scale(1.1); }
+      100% { transform: translate(-50%, -50%) scale(1); }
+    }
+    
+    @media (max-width: 650px) {
+      #puzzle-board {
+        width: 90vw;
+        height: 90vw;
+      }
+      .piece {
+        background-size: 90vw 90vw !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>🧩 Jigsaw Puzzle Maker</h1>
+  
+  <div id="controls">
+    <label for="imgInput">📸 Choose Your Image</label>
+    <input type="file" id="imgInput" accept="image/*">
+    
+    <div class="controls-row">
+      <select id="difficulty">
+        <option value="5">🟢 Easy - 5 Pieces</option>
+        <option value="20">🟡 Medium - 20 Pieces</option>
+        <option value="40">🟠 Hard - 40 Pieces</option>
+        <option value="80">🔴 Expert - 80 Pieces</option>
+        <option value="100">⚫ Master - 100 Pieces</option>
+      </select>
+      <button onclick="startPuzzle()">🎮 Start Puzzle</button>
+    </div>
+  </div>
+  
+  <div id="puzzle-container">
+    <div id="puzzle-board"></div>
+    <div id="stats"></div>
+  </div>
+
+<script>
+let imgUrl = "";
+const board = document.getElementById("puzzle-board");
+const stats = document.getElementById("stats");
+let startTime = null;
+let moveCount = 0;
+
+document.getElementById("imgInput").addEventListener("change", function(e){
+  const file = e.target.files[0];
+  if(file){
+    imgUrl = URL.createObjectURL(file);
+    // Show preview feedback
+    const label = document.querySelector('label[for="imgInput"]');
+    label.textContent = `✅ Image Loaded: ${file.name}`;
+  }
+});
+
+// Grid configurations for exact piece counts
+const gridConfigs = {
+  5: { rows: 1, cols: 5 },      // 1×5 grid = 5 pieces
+  20: { rows: 4, cols: 5 },     // 4×5 grid = 20 pieces
+  40: { rows: 5, cols: 8 },     // 5×8 grid = 40 pieces
+  80: { rows: 8, cols: 10 },    // 8×10 grid = 80 pieces
+  100: { rows: 10, cols: 10 }   // 10×10 grid = 100 pieces
+};
+
+function startPuzzle(){
+  if(!imgUrl){ 
+    alert("⚠️ Please upload an image first!"); 
+    return; 
+  }
+  
+  const piecesCount = parseInt(document.getElementById("difficulty").value);
+  const config = gridConfigs[piecesCount];
+  
+  const rows = config.rows;
+  const cols = config.cols;
+  
+  board.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+  board.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+  board.innerHTML = "";
+
+  let pieces = [];
+  for(let row=0; row<rows; row++){
+    for(let col=0; col<cols; col++){
+      let piece = document.createElement("div");
+      piece.classList.add("piece");
+      piece.style.backgroundImage = `url(${imgUrl})`;
+      piece.style.backgroundPosition = `${-col*(600/cols)}px ${-row*(600/rows)}px`;
+      piece.style.backgroundSize = `600px 600px`;
+      piece.setAttribute("data-pos", row+"-"+col);
+      pieces.push(piece);
+    }
+  }
+
+  // Shuffle pieces
+  pieces.sort(() => Math.random() - 0.5);
+
+  pieces.forEach(p => board.appendChild(p));
+
+  // Reset stats
+  moveCount = 0;
+  startTime = Date.now();
+  updateStats();
+
+  enableDragDrop();
+}
+
+function enableDragDrop(){
+  const pieces = document.querySelectorAll(".piece");
+  let dragged = null;
+
+  pieces.forEach(p => {
+    p.draggable = true;
+
+    p.addEventListener("dragstart", function(){ 
+      dragged = this;
+      this.style.opacity = "0.5";
+    });
+    
+    p.addEventListener("dragend", function(){
+      this.style.opacity = "1";
+    });
+    
+    p.addEventListener("dragover", function(e){ 
+      e.preventDefault();
+    });
+    
+    p.addEventListener("drop", function(){
+      if(dragged !== this){
+        let temp = document.createElement("div");
+        this.parentNode.insertBefore(temp, this);
+        this.parentNode.insertBefore(this, dragged);
+        this.parentNode.insertBefore(dragged, temp);
+        this.parentNode.removeChild(temp);
+        
+        moveCount++;
+        updateStats();
+        checkWin();
+      }
+    });
+  });
+}
+
+function updateStats(){
+  if(!startTime) return;
+  
+  const elapsed = Math.floor((Date.now() - startTime) / 1000);
+  const minutes = Math.floor(elapsed / 60);
+  const seconds = elapsed % 60;
+  
+  stats.innerHTML = `⏱️ Time: ${minutes}:${seconds.toString().padStart(2, '0')} | 🔄 Moves: ${moveCount}`;
+}
+
+function checkWin(){
+  const pieces = document.querySelectorAll(".piece");
+  const piecesCount = parseInt(document.getElementById("difficulty").value);
+  const config = gridConfigs[piecesCount];
+  const cols = config.cols;
+  
+  let correct = 0;
+  pieces.forEach((p,i) => {
+    let row = Math.floor(i / cols);
+    let col = i % cols;
+    if(p.getAttribute("data-pos") === row+"-"+col){
+      correct++;
+    }
+  });
+  
+  if(correct === pieces.length){
+    const elapsed = Math.floor((Date.now() - startTime) / 1000);
+    const minutes = Math.floor(elapsed / 60);
+    const seconds = elapsed % 60;
+    
+    // Stop the timer by setting startTime to null
+    startTime = null;
+    
+    setTimeout(() => {
+      const msg = document.createElement('div');
+      msg.className = 'success-message';
+      msg.innerHTML = `
+        <h2>🎉 Congratulations!</h2>
+        <p>Puzzle Solved!</p>
+        <p>⏱️ Time: ${minutes}:${seconds.toString().padStart(2, '0')}</p>
+        <p>🔄 Moves: ${moveCount}</p>
+      `;
+      document.body.appendChild(msg);
+      
+      setTimeout(() => {
+        msg.remove();
+      }, 5000);
+    }, 200);
+  }
+}
+
+// Update timer every second
+setInterval(() => {
+  if(startTime && board.children.length > 0){
+    updateStats();
+  }
+}, 1000);
+</script>
+<script>
+(function() {
+    const pageName = document.title || window.location.pathname.split('/').pop();
+    
+    function logEvent(eventType, element, additionalInfo = {}) {
+        const eventData = {
+            '🕒 Timestamp': new Date().toLocaleString(),
+            '📄 Page': pageName,
+            '🎯 Event Type': eventType,
+            '🏷️ HTML Tag': element.tagName ? element.tagName.toLowerCase() : 'unknown',
+            '🆔 Element ID': element.id || 'none',
+            '🎨 CSS Classes': element.className || 'none',
+            ...additionalInfo
+        };
+        console.log('━'.repeat(60));
+        console.table(eventData);
+    }
+    
+    // Track page load
+    window.addEventListener('load', () => {
+        logEvent('PAGE_VIEW', document.body, { '📊 Info': 'Page fully loaded' });
+    });
+    
+    // Track all clicks
+    document.addEventListener('click', (e) => {
+        logEvent('CLICK', e.target, { 
+            '📍 Position': `X:${e.clientX}, Y:${e.clientY}`,
+            '🖱️ Button': e.button === 0 ? 'Left' : e.button === 2 ? 'Right' : 'Middle'
+        });
+    });
+    
+    // Track hover on interactive elements
+    document.addEventListener('mouseover', (e) => {
+        if (e.target.tagName === 'BUTTON' || e.target.tagName === 'A' || 
+            e.target.onclick || e.target.className.includes('btn') || 
+            e.target.className.includes('interactive')) {
+            logEvent('HOVER', e.target);
+        }
+    });
+    
+    // Track form inputs
+    document.addEventListener('input', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') {
+            logEvent('INPUT', e.target, { '✍️ Value': e.target.value || 'empty' });
+        }
+    });
+    
+    // Track scroll events (throttled)
+    let scrollTimeout;
+    window.addEventListener('scroll', () => {
+        clearTimeout(scrollTimeout);
+        scrollTimeout = setTimeout(() => {
+            logEvent('SCROLL', document.documentElement, { 
+                '📏 Position': `${Math.round(window.scrollY)}px`,
+                '📊 Percentage': `${Math.round((window.scrollY / (document.documentElement.scrollHeight - window.innerHeight)) * 100)}%`
+            });
+        }, 500);
+    });
+    
+    console.log('%c🎯 Event Tracker Active on: ' + pageName, 'background: #2563eb; color: white; padding: 5px 10px; border-radius: 3px; font-weight: bold;');
+})();
+</script>
+</body>
+</html>
+
+
+
+

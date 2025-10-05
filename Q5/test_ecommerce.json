@@ -1,0 +1,57 @@
+{
+  "tables": [
+    {
+      "name": "customers",
+      "columns": [
+        {"name": "customer_id", "type": "INT", "pk": true},
+        {"name": "first_name", "type": "VARCHAR(50)"},
+        {"name": "last_name", "type": "VARCHAR(50)"},
+        {"name": "email", "type": "VARCHAR(100)"},
+        {"name": "phone", "type": "VARCHAR(20)"},
+        {"name": "created_at", "type": "TIMESTAMP"}
+      ]
+    },
+    {
+      "name": "products",
+      "columns": [
+        {"name": "product_id", "type": "INT", "pk": true},
+        {"name": "product_name", "type": "VARCHAR(200)"},
+        {"name": "description", "type": "TEXT"},
+        {"name": "price", "type": "DECIMAL(10,2)"},
+        {"name": "stock_quantity", "type": "INT"},
+        {"name": "category", "type": "VARCHAR(50)"}
+      ]
+    },
+    {
+      "name": "orders",
+      "columns": [
+        {"name": "order_id", "type": "INT", "pk": true},
+        {"name": "customer_id", "type": "INT", "fk": {"table": "customers", "column": "customer_id"}},
+        {"name": "order_date", "type": "TIMESTAMP"},
+        {"name": "status", "type": "VARCHAR(20)"},
+        {"name": "total_amount", "type": "DECIMAL(10,2)"}
+      ]
+    },
+    {
+      "name": "order_items",
+      "columns": [
+        {"name": "order_item_id", "type": "INT", "pk": true},
+        {"name": "order_id", "type": "INT", "fk": {"table": "orders", "column": "order_id"}},
+        {"name": "product_id", "type": "INT", "fk": {"table": "products", "column": "product_id"}},
+        {"name": "quantity", "type": "INT"},
+        {"name": "unit_price", "type": "DECIMAL(10,2)"},
+        {"name": "subtotal", "type": "DECIMAL(10,2)"}
+      ]
+    },
+    {
+      "name": "payments",
+      "columns": [
+        {"name": "payment_id", "type": "INT", "pk": true},
+        {"name": "order_id", "type": "INT", "fk": {"table": "orders", "column": "order_id"}},
+        {"name": "payment_date", "type": "TIMESTAMP"},
+        {"name": "payment_method", "type": "VARCHAR(50)"},
+        {"name": "amount", "type": "DECIMAL(10,2)"}
+      ]
+    }
+  ]
+}

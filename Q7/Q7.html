@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Bowling Alley — Three.js Implementation</title>
+<style>
+  body { margin:0; overflow:hidden; font-family: Arial, Helvetica, sans-serif; background:#0b1220; color:#fff; }
+  #ui { position:absolute; left:12px; top:12px; z-index:10; background:rgba(0,0,0,0.8); padding:16px; border-radius:8px; width:300px; }
+  #scorecard { position:absolute; right:12px; top:12px; z-index:10; background:rgba(0,0,0,0.8); padding:16px; border-radius:8px; max-width:500px; }
+  
+  h3 { margin:0 0 12px 0; color:#ffd54f; }
+  h4 { margin:0 0 12px 0; color:#ffd54f; }
+  label { font-size:13px; display:block; margin:8px 0 4px 0; }
+  
+  button { padding:10px 20px; margin:6px; background:#1976d2; color:#fff; border:0; border-radius:6px; cursor:pointer; font-size:14px; }
+  button:hover { background:#1565c0; }
+  button:disabled { background:#555; cursor:not-allowed; }
+  
+  #powerMeter { width:250px; height:24px; background:#222; border:2px solid #444; border-radius:6px; overflow:hidden; margin:8px auto; }
+  #powerBar { height:100%; width:0%; background:linear-gradient(90deg,#2ecc71,#f1c40f,#e74c3c); transition:width 0.05s linear; }
+  
+  #status { margin-top:12px; padding:8px; font-weight:700; color:#ffd54f; background:rgba(255,213,79,0.1); border-radius:4px; text-align:center; }
+  
+  .info-row { display:flex; justify-content:space-between; margin:6px 0; padding:6px; background:rgba(255,255,255,0.05); border-radius:4px; }
+  .info-label { color:#aaa; }
+  .info-value { color:#fff; font-weight:bold; }
+  
+  #framesContainer { display:grid; grid-template-columns:repeat(10,1fr); gap:6px; margin:12px 0; }
+  .frame { padding:8px; border-radius:6px; background:rgba(255,255,255,0.06); text-align:center; font-size:11px; border:2px solid transparent; }
+  .frame.current { border-color:#ffd54f; background:rgba(255,213,79,0.15); }
+  .frame-num { font-weight:bold; color:#ffd54f; display:block; margin-bottom:4px; }
+  .frame-balls { color:#fff; margin:4px 0; }
+  .frame-score { color:#4caf50; font-weight:bold; }
+  
+  #angleControl { position:relative; width:250px; height:200px; margin:12px auto; background:rgba(255,255,255,0.05); border-radius:8px; border:2px solid #444; }
+  #angleCanvas { width:100%; height:100%; }
+  #angleDot { position:absolute; width:20px; height:20px; background:#ffd54f; border-radius:50%; border:3px solid #fff; cursor:grab; box-shadow:0 0 10px rgba(255,213,79,0.5); }
+  #angleDot:active { cursor:grabbing; }
+  #angleDisplay { text-align:center; margin-top:8px; font-size:18px; font-weight:bold; color:#ffd54f; }
+  
+  .checkbox-group { margin:12px 0; }
+  .checkbox-group label { display:flex; align-items:center; margin:6px 0; cursor:pointer; }
+  .checkbox-group input[type="checkbox"] { margin-right:8px; width:18px; height:18px; cursor:pointer; }
+  .checkbox-group input[type="checkbox"]:disabled { cursor:not-allowed; }
+  
+  .totals { margin-top:12px; padding:12px; background:rgba(76,175,80,0.2); border-radius:6px; border:2px solid #4caf50; }
+  .totals div { margin:4px 0; }
+  
+  #threeContainer { width:100vw; height:100vh; display:block; }
+  
+  .small { font-size:11px; color:#aaa; margin-top:4px; }
+</style>
+</head>
+<body>
+
+<div id="ui">
+  <h3>🎳 Bowling Alley</h3>
+  
+  <div class="info-row">
+    <span class="info-label">Frame:</span>
+    <span class="info-value"><span id="frameNum">1</span> / 10</span>
+  </div>
+  <div class="info-row">
+    <span class="info-label">Ball:</span>
+    <span class="info-value" id="ballNum">1</span>
+  </div>
+  <div class="info-row">
+    <span class="info-label">Pins Standing:</span>
+    <span class="info-value" id="pinsStanding">10</span>
+  </div>
+  
+  <label>🎯 Drag to Aim:</label>
+  <div id="angleControl">
+    <canvas id="angleCanvas"></canvas>
+    <div id="angleDot"></div>
+  </div>
+  <div id="angleDisplay">0°</div>
+  
+  <label>⚡ Power Meter:</label>
+  <div id="powerMeter"><div id="powerBar"></div></div>
+  <div class="small">Click BOWL to charge power, click again to release!</div>
+  
+  <div class="checkbox-group">
+    <label><input id="foulCheckbox" type="checkbox"> ⚠️ Simulate Foul</label>
+    <label><input id="rampCheckbox" type="checkbox"> ♿ Ramp Bowling</label>
+    <label><input id="bumperCheckbox" type="checkbox" disabled> 🚫 Bumpers (Not Allowed)</label>
+  </div>
+  
+  <div style="text-align:center; margin-top:12px;">
+    <button id="bowlBtn">🎳 BOWL</button>
+    <button id="resetBtn">🔄 NEW GAME</button>
+  </div>
+  
+  <div id="status">Ready to bowl! 🎯</div>
+</div>
+
+<div id="scorecard">
+  <h4>📊 Scorecard</h4>
+  <div id="framesContainer"></div>
+  
+  <div class="totals">
+    <div><strong>Current Score:</strong> <span id="totalScore">0</span></div>
+    <div><strong>Games Played:</strong> <span id="gamesPlayed">0</span></div>
+    <div><strong>3-Game Average:</strong> <span id="threeAvg">-</span></div>
+  </div>
+  
+  <div style="text-align:center; margin-top:12px;">
+    <button id="nextGameBtn">➡️ NEXT GAME</button>
+  </div>
+</div>
+
+<div id="threeContainer"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<script>
+let scene, camera, renderer;
+let ball, pins = [], lane;
+
+const FOUL_LINE_Z = -10;
+const PIN_BASE_Z = 40;
+const PIN_SPACING = 0.9;
+
+let angle = 0;
+let power = 0;
+let powerRunning = false;
+let powerIncreasing = true;
+let powerInterval = null;
+
+let game = {
+  frames: [],
+  currentFrame: 0,
+  currentBall: 0,
+  totalScore: 0,
+  pinsStanding: 10,
+  ballInMotion: false,
+  initialPinPositions: [],
+  gamesPlayed: [],
+  rollCounter: 0,
+  rollProcessed: false
+};
+
+const UI = {
+  frameNum: document.getElementById('frameNum'),
+  ballNum: document.getElementById('ballNum'),
+  pinsStanding: document.getElementById('pinsStanding'),
+  powerBar: document.getElementById('powerBar'),
+  bowlBtn: document.getElementById('bowlBtn'),
+  resetBtn: document.getElementById('resetBtn'),
+  nextGameBtn: document.getElementById('nextGameBtn'),
+  status: document.getElementById('status'),
+  framesContainer: document.getElementById('framesContainer'),
+  totalScore: document.getElementById('totalScore'),
+  gamesPlayed: document.getElementById('gamesPlayed'),
+  threeAvg: document.getElementById('threeAvg'),
+  foulCheckbox: document.getElementById('foulCheckbox'),
+  rampCheckbox: document.getElementById('rampCheckbox'),
+  angleDisplay: document.getElementById('angleDisplay')
+};
+
+// ========== ANGLE CONTROL ==========
+const angleCanvas = document.getElementById('angleCanvas');
+const angleCtx = angleCanvas.getContext('2d');
+const angleDot = document.getElementById('angleDot');
+const angleControl = document.getElementById('angleControl');
+
+angleCanvas.width = 250;
+angleCanvas.height = 200;
+
+let isDragging = false;
+
+function drawAngleIndicator() {
+  angleCtx.clearRect(0, 0, angleCanvas.width, angleCanvas.height);
+  
+  const centerX = angleCanvas.width / 2;
+  const centerY = angleCanvas.height - 20;
+  const radius = 80;
+  
+  angleCtx.strokeStyle = '#444';
+  angleCtx.lineWidth = 2;
+  angleCtx.beginPath();
+  angleCtx.arc(centerX, centerY, radius, Math.PI * 0.7, Math.PI * 0.3, false);
+  angleCtx.stroke();
+  
+  angleCtx.strokeStyle = '#666';
+  angleCtx.beginPath();
+  angleCtx.moveTo(centerX, centerY);
+  angleCtx.lineTo(centerX, centerY - radius);
+  angleCtx.stroke();
+  
+  const angleRad = (angle * Math.PI) / 180;
+  const lineX = centerX + Math.sin(angleRad) * radius;
+  const lineY = centerY - Math.cos(angleRad) * radius;
+  
+  angleCtx.strokeStyle = '#ffd54f';
+  angleCtx.lineWidth = 3;
+  angleCtx.beginPath();
+  angleCtx.moveTo(centerX, centerY);
+  angleCtx.lineTo(lineX, lineY);
+  angleCtx.stroke();
+  
+  angleDot.style.left = (lineX - 10) + 'px';
+  angleDot.style.top = (lineY - 10) + 'px';
+}
+
+function updateAngleFromMouse(e) {
+  const rect = angleControl.getBoundingClientRect();
+  const mouseX = e.clientX - rect.left;
+  const mouseY = e.clientY - rect.top;
+  
+  const centerX = angleCanvas.width / 2;
+  const centerY = angleCanvas.height - 20;
+  
+  const dx = mouseX - centerX;
+  const dy = centerY - mouseY;
+  
+  let newAngle = Math.atan2(dx, dy) * (180 / Math.PI);
+  newAngle = Math.max(-30, Math.min(30, newAngle));
+  
+  angle = Math.round(newAngle);
+  UI.angleDisplay.textContent = angle + '°';
+  drawAngleIndicator();
+}
+
+angleDot.addEventListener('mousedown', (e) => {
+  isDragging = true;
+  e.preventDefault();
+});
+
+document.addEventListener('mousemove', (e) => {
+  if (isDragging) {
+    updateAngleFromMouse(e);
+  }
+});
+
+document.addEventListener('mouseup', () => {
+  isDragging = false;
+});
+
+angleControl.addEventListener('click', (e) => {
+  if (e.target === angleCanvas) {
+    updateAngleFromMouse(e);
+  }
+});
+
+// ========== THREE.JS SETUP ==========
+function initThree() {
+  const container = document.getElementById('threeContainer');
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x07121a);
+  scene.fog = new THREE.Fog(0x07121a, 50, 100);
+
+  camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+  camera.position.set(0, 8, -20);
+  camera.lookAt(0, 0, 20);
+
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  container.appendChild(renderer.domElement);
+
+  const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+  scene.add(ambientLight);
+
+  const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+  dirLight.position.set(10, 25, -10);
+  dirLight.castShadow = true;
+  dirLight.shadow.mapSize.width = 2048;
+  dirLight.shadow.mapSize.height = 2048;
+  scene.add(dirLight);
+
+  const laneGeo = new THREE.BoxGeometry(5, 0.3, 70);
+  const laneMat = new THREE.MeshStandardMaterial({ color: 0x8B4513, roughness: 0.8 });
+  lane = new THREE.Mesh(laneGeo, laneMat);
+  lane.position.set(0, -0.15, 20);
+  lane.receiveShadow = true;
+  scene.add(lane);
+
+  const foulGeo = new THREE.BoxGeometry(5, 0.05, 0.3);
+  const foulMat = new THREE.MeshStandardMaterial({ color: 0xff0000, emissive: 0xff0000, emissiveIntensity: 0.3 });
+  const foulLine = new THREE.Mesh(foulGeo, foulMat);
+  foulLine.position.set(0, 0.15, FOUL_LINE_Z);
+  scene.add(foulLine);
+
+  const ballGeo = new THREE.SphereGeometry(0.45, 32, 32);
+  const ballMat = new THREE.MeshStandardMaterial({ color: 0x1a237e, metalness: 0.6, roughness: 0.4 });
+  ball = new THREE.Mesh(ballGeo, ballMat);
+  ball.castShadow = true;
+  ball.userData = { velocity: new THREE.Vector3(0, 0, 0) };
+  scene.add(ball);
+
+  createPins();
+  resetBallPosition();
+
+  window.addEventListener('resize', onResize);
+}
+
+function createPins() {
+  pins.forEach(p => scene.remove(p));
+  pins = [];
+  
+  const pinGeo = new THREE.CylinderGeometry(0.16, 0.18, 0.9, 16);
+  const pinMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.3, roughness: 0.7 });
+
+  const positions = [
+    [0, 0],
+    [-PIN_SPACING/2, 1], [PIN_SPACING/2, 1],
+    [-PIN_SPACING, 2], [0, 2], [PIN_SPACING, 2],
+    [-1.5*PIN_SPACING, 3], [-0.5*PIN_SPACING, 3], [0.5*PIN_SPACING, 3], [1.5*PIN_SPACING, 3]
+  ];
+
+  positions.forEach((pos) => {
+    const pin = new THREE.Mesh(pinGeo, pinMat.clone());
+    pin.position.set(pos[0], 0.45, PIN_BASE_Z + pos[1]);
+    pin.castShadow = true;
+    pin.userData = {
+      knocked: false,
+      knockedByRoll: null,
+      velocity: new THREE.Vector3(0, 0, 0),
+      angular: new THREE.Vector3(0, 0, 0)
+    };
+    pins.push(pin);
+    scene.add(pin);
+  });
+
+  game.initialPinPositions = pins.map(pin => pin.position.clone());
+}
+
+function resetBallPosition() {
+  ball.position.set(0, 0.45, -12);
+  ball.userData.velocity.set(0, 0, 0);
+  ball.rotation.set(0, 0, 0);
+}
+
+function onResize() {
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+}
+
+// ========== GAME LOGIC ==========
+function initGame() {
+  game.frames = Array.from({ length: 10 }, () => ({
+    balls: [],
+    isStrike: false,
+    isSpare: false,
+    score: null
+  }));
+  game.currentFrame = 0;
+  game.currentBall = 0;
+  game.totalScore = 0;
+  game.pinsStanding = 10;
+  game.ballInMotion = false;
+  game.rollCounter = 0;
+  game.isOver = false;
+  game.rollProcessed = false;
+  resetPins(true);
+  resetBallPosition();
+  
+  // Reset UI state
+  UI.bowlBtn.disabled = false;
+  UI.bowlBtn.textContent = '🎳 BOWL';
+  UI.status.textContent = 'Ready to bowl! 🎯';
+}
+
+UI.bowlBtn.addEventListener('click', handleBowl);
+UI.resetBtn.addEventListener('click', resetGame);
+UI.nextGameBtn.addEventListener('click', nextGame);
+
+function handleBowl() {
+  if (game.ballInMotion || game.isOver) {
+    return; // Don't allow bowling if game is over
+  }
+
+  if (!powerRunning) {
+    startPowerMeter();
+    UI.bowlBtn.textContent = '🎯 RELEASE!';
+    UI.status.textContent = 'Power charging... Click to release! ⚡';
+  } else {
+    stopPowerMeter();
+    launchBall();
+    UI.bowlBtn.textContent = '🎳 BOWL';
+  }
+}
+
+function startPowerMeter() {
+  powerRunning = true;
+  powerIncreasing = true;
+  power = 0;
+  powerInterval = setInterval(() => {
+    if (powerIncreasing) {
+      power += 3;
+      if (power >= 100) {
+        power = 100;
+        powerIncreasing = false;
+      }
+    } else {
+      power -= 3;
+      if (power <= 0) {
+        power = 0;
+        powerIncreasing = true;
+      }
+    }
+    UI.powerBar.style.width = power + '%';
+  }, 30);
+}
+
+function stopPowerMeter() {
+  powerRunning = false;
+  clearInterval(powerInterval);
+}
+
+function launchBall() {
+  const isFoul = UI.foulCheckbox.checked;
+  const isRamp = UI.rampCheckbox.checked;
+
+  let powerFactor = power / 100;
+  if (isRamp) powerFactor *= 0.8;
+
+  const speed = 0.9 + powerFactor * 1.1;
+  const angleRad = (angle * Math.PI) / 180;
+
+  ball.userData.velocity.set(Math.sin(angleRad) * speed, 0, speed);
+  ball.userData.foulThisRoll = isFoul;
+  // assign a unique id for this roll so we can identify pins knocked by it
+  game.rollCounter = (game.rollCounter || 0) + 1;
+  ball.userData.rollId = game.rollCounter;
+
+  game.ballInMotion = true;
+  game.rollProcessed = false; // Reset flag for new roll
+  UI.status.textContent = '🎳 Ball rolling...';
+  UI.bowlBtn.disabled = true;
+}
+
+function updatePhysics() {
+  if (game.ballInMotion) {
+    ball.position.add(ball.userData.velocity);
+    ball.rotation.x += ball.userData.velocity.z * 0.5;
+    ball.userData.velocity.multiplyScalar(0.985);
+
+    pins.forEach(pin => {
+      if (!pin.userData.knocked) {
+        const dist = ball.position.distanceTo(pin.position);
+        if (dist < 0.7) {
+          pin.userData.knocked = true;
+          // mark which roll knocked this pin so we can revert it on fouls
+          pin.userData.knockedByRoll = ball.userData.rollId || null;
+          const dir = pin.position.clone().sub(ball.position).normalize();
+          pin.userData.velocity.copy(dir.multiplyScalar(0.4 + Math.random() * 0.2));
+          pin.userData.angular.set((Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.3);
+        }
+      }
+    });
+
+    for (let i = 0; i < pins.length; i++) {
+      for (let j = i + 1; j < pins.length; j++) {
+        const dist = pins[i].position.distanceTo(pins[j].position);
+        if (dist < 0.4) {
+          const dir = pins[j].position.clone().sub(pins[i].position).normalize();
+          if (pins[i].userData.knocked) pins[i].userData.velocity.add(dir.clone().multiplyScalar(-0.08));
+          if (pins[j].userData.knocked) pins[j].userData.velocity.add(dir.multiplyScalar(0.08));
+          if (!pins[j].userData.knocked && pins[i].userData.knocked) {
+            pins[j].userData.knocked = true;
+            // chain-reaction knocks should be attributed to the same roll
+            pins[j].userData.knockedByRoll = ball.userData.rollId || null;
+            pins[j].userData.velocity.add(dir.multiplyScalar(0.15));
+          }
+        }
+      }
+    }
+
+    pins.forEach(pin => {
+      if (pin.userData.knocked) {
+        pin.position.add(pin.userData.velocity);
+        pin.rotation.x += pin.userData.angular.x;
+        pin.rotation.y += pin.userData.angular.y;
+        pin.rotation.z += pin.userData.angular.z;
+        pin.userData.velocity.multiplyScalar(0.94);
+        pin.userData.angular.multiplyScalar(0.94);
+      }
+    });
+
+    if (!game.rollProcessed && (ball.position.z > PIN_BASE_Z + 8 || ball.userData.velocity.length() < 0.02)) {
+      game.rollProcessed = true; // Mark as processed to prevent multiple calls
+      setTimeout(endRoll, 1000);
+    }
+  }
+}
+
+function endRoll() {
+  game.ballInMotion = false;
+  UI.bowlBtn.disabled = false;
+
+  // Count pins knocked on THIS roll only (by checking rollId)
+  const pinsKnockedThisRoll = pins.filter(p => p.userData.knocked && p.userData.knockedByRoll === ball.userData.rollId).length;
+  let newKnocked = pinsKnockedThisRoll;
+
+  if (ball.userData.foulThisRoll) {
+    UI.status.textContent = '⚠️ FOUL! Pins do not count!';
+    newKnocked = 0;
+    // revert only pins knocked during this roll using the roll id
+    pins.forEach((pin, idx) => {
+      if (pin.userData.knocked && pin.userData.knockedByRoll === ball.userData.rollId) {
+        pin.userData.knocked = false;
+        pin.userData.knockedByRoll = null;
+        pin.position.copy(game.initialPinPositions[idx]);
+        pin.rotation.set(0, 0, 0);
+        pin.userData.velocity.set(0, 0, 0);
+        pin.userData.angular.set(0, 0, 0);
+      }
+    });
+  }
+
+  // Ensure balls array exists
+  if (!game.frames[game.currentFrame].balls) {
+    game.frames[game.currentFrame].balls = [];
+  }
+  
+  // Add this roll to current frame
+  game.frames[game.currentFrame].balls.push(newKnocked);
+  game.pinsStanding = 10 - pins.filter(p => p.userData.knocked).length;
+
+  const currentFrame = game.frames[game.currentFrame];
+  const totalInFrame = currentFrame.balls.reduce((a, b) => a + b, 0);
+  const isStrike = (game.currentBall === 0 && newKnocked === 10);
+  const isSpare = (game.currentBall === 1 && totalInFrame === 10);
+
+  if (isStrike) {
+    currentFrame.isStrike = true;
+    UI.status.textContent = '🎉 STRIKE! All pins down!';
+  } else if (isSpare) {
+    currentFrame.isSpare = true;
+    UI.status.textContent = '✨ SPARE! Nice recovery!';
+  } else {
+    UI.status.textContent = `Knocked ${newKnocked} pin${newKnocked !== 1 ? 's' : ''}`;
+  }
+
+  // Progress the game based on current frame and ball
+  if (game.currentFrame < 9) {
+    // Frames 1-9: Standard rules
+    if (isStrike) {
+      // Strike: Frame complete, move to next frame
+      game.currentFrame++;
+      game.currentBall = 0;
+      resetPins(true);
+      resetBallPosition();
+    } else if (game.currentBall === 0) {
+      // First ball, not a strike: throw second ball
+      game.currentBall = 1;
+      resetBallPosition();
+    } else {
+      // Second ball: Frame complete, move to next frame
+      game.currentFrame++;
+      game.currentBall = 0;
+      resetPins(true);
+      resetBallPosition();
+    }
+  } else {
+    // Frame 10: Special rules
+    handleTenthFrame(isStrike, isSpare, newKnocked);
+  }
+
+  // Check if game is over - only end when 10th frame is truly complete
+  if (game.isOver) {
+    gameOver();
+  }
+
+  calculateScore();
+  updateUI();
+}
+
+function startNextFrame() {
+  resetPins(true);
+  game.currentFrame++;
+  game.currentBall = 0;
+  resetBallPosition();
+}
+
+function handleTenthFrame(isStrike, isSpare, pinsKnocked) {
+  const f = game.frames[9];
+  
+  if (game.currentBall === 0) {
+    // First ball of 10th frame
+    if (isStrike) {
+      f.isStrike = true;
+      game.currentBall = 1;
+      resetPins(true);
+      resetBallPosition();
+    } else {
+      // Not a strike, continue to second ball
+      game.currentBall = 1;
+      resetBallPosition();
+    }
+  } else if (game.currentBall === 1) {
+    // Second ball of 10th frame
+    const firstBall = f.balls[0] || 0;
+    
+    if (firstBall === 10) {
+      // Strike on first ball - always get 3rd ball
+      game.currentBall = 2;
+      // If second ball was also a strike (10 pins), reset for third
+      if (pinsKnocked === 10) {
+        resetPins(true);
+      }
+      resetBallPosition();
+    } else if (isSpare) {
+      // Spare on second ball - get 3rd ball
+      f.isSpare = true;
+      game.currentBall = 2;
+      resetPins(true);
+      resetBallPosition();
+    } else {
+      // Open frame (no strike, no spare) - game over
+      game.isOver = true;
+    }
+  } else if (game.currentBall === 2) {
+    // Third ball of 10th frame - game always over after this
+    game.isOver = true;
+  }
+}
+
+function gameOver() {
+  game.isOver = true;
+  calculateScore();
+  UI.status.textContent = `🏆 Game Over! Final Score: ${game.totalScore}`;
+  UI.bowlBtn.disabled = true;
+  UI.bowlBtn.textContent = '🏆 GAME OVER';
+}
+
+function resetPins(resetAll = false) {
+  if (resetAll) {
+    pins.forEach((pin, idx) => {
+      pin.position.copy(game.initialPinPositions[idx]);
+      pin.rotation.set(0, 0, 0);
+      pin.userData.knocked = false;
+      pin.userData.knockedByRoll = null;
+      pin.userData.velocity.set(0, 0, 0);
+      pin.userData.angular.set(0, 0, 0);
+    });
+    game.pinsStanding = 10;
+  }
+}
+
+function calculateScore() {
+  let runningTotal = 0;
+  
+  for (let i = 0; i < 10; i++) {
+    const frame = game.frames[i];
+    
+    if (i < 9) {
+      // Frames 1-9: Standard scoring
+      if (frame.isStrike) {
+        // Strike: 10 + next 2 rolls
+        const nextTwoRolls = getNextTwoRolls(i);
+        if (nextTwoRolls.length >= 2) {
+          runningTotal += 10 + nextTwoRolls[0] + nextTwoRolls[1];
+          frame.score = runningTotal;
+        } else {
+          frame.score = null; // Can't score yet, need bonus
+        }
+      } else if (frame.isSpare) {
+        // Spare: 10 + next 1 roll
+        const nextRoll = getNextOneRoll(i);
+        if (nextRoll !== null) {
+          runningTotal += 10 + nextRoll;
+          frame.score = runningTotal;
+        } else {
+          frame.score = null; // Can't score yet, need bonus
+        }
+      } else {
+        // Open frame: just add the pins
+        if (frame.balls && frame.balls.length >= 2) {
+          runningTotal += frame.balls[0] + frame.balls[1];
+          frame.score = runningTotal;
+        } else if (frame.balls && frame.balls.length === 1) {
+          // Frame not complete yet - don't show score until complete
+          frame.score = null;
+        } else {
+          frame.score = null;
+        }
+      }
+    } else {
+      // Frame 10: Special scoring (just add all balls)
+      if (frame.balls && frame.balls.length > 0) {
+        const frameTotal = frame.balls.reduce((sum, pins) => sum + pins, 0);
+        
+        // Only finalize 10th frame score when it's complete
+        const isComplete = isFrame10Complete(frame);
+        if (isComplete) {
+          runningTotal += frameTotal;
+          frame.score = runningTotal;
+        } else {
+          // Don't show score for incomplete 10th frame
+          frame.score = null;
+        }
+      } else {
+        frame.score = null;
+      }
+    }
+  }
+  
+  // Set total score - use the last completed frame's score
+  game.totalScore = runningTotal;
+}
+
+function getNextTwoRolls(frameIndex) {
+  const rolls = [];
+  
+  // Look at next frame
+  if (frameIndex + 1 < 10) {
+    const nextFrame = game.frames[frameIndex + 1];
+    if (nextFrame.balls) {
+      rolls.push(...nextFrame.balls);
+    }
+  }
+  
+  // If we need more rolls and there's a frame after that
+  if (rolls.length < 2 && frameIndex + 2 < 10) {
+    const frameAfter = game.frames[frameIndex + 2];
+    if (frameAfter.balls) {
+      rolls.push(...frameAfter.balls);
+    }
+  }
+  
+  // For strikes in frame 8 or 9, might need to look at 10th frame
+  if (rolls.length < 2 && frameIndex >= 7) {
+    const tenthFrame = game.frames[9];
+    if (tenthFrame.balls) {
+      const needed = 2 - rolls.length;
+      rolls.push(...tenthFrame.balls.slice(0, needed));
+    }
+  }
+  
+  return rolls.slice(0, 2);
+}
+
+function getNextOneRoll(frameIndex) {
+  // Look at next frame's first ball
+  if (frameIndex + 1 < 10) {
+    const nextFrame = game.frames[frameIndex + 1];
+    if (nextFrame.balls && nextFrame.balls.length > 0) {
+      return nextFrame.balls[0];
+    }
+  }
+  
+  // For spare in frame 9, look at 10th frame
+  if (frameIndex === 8) {
+    const tenthFrame = game.frames[9];
+    if (tenthFrame.balls && tenthFrame.balls.length > 0) {
+      return tenthFrame.balls[0];
+    }
+  }
+  
+  return null;
+}
+
+function isFrame10Complete(frame) {
+  if (!frame.balls || frame.balls.length === 0) return false;
+  
+  const first = frame.balls[0] || 0;
+  const second = frame.balls[1] || 0;
+  
+  if (first === 10) {
+    // Strike on first ball: need 3 balls total
+    return frame.balls.length >= 3;
+  } else if (frame.balls.length >= 2 && first + second === 10) {
+    // Spare: need 3 balls total
+    return frame.balls.length >= 3;
+  } else {
+    // Open frame: need 2 balls
+    return frame.balls.length >= 2;
+  }
+}
+
+function getNextNRollsPins(frameIndex, n) {
+  let collected = 0, sum = 0;
+
+  for (let i = frameIndex + 1; i < 10 && collected < n; i++) {
+    const fb = game.frames[i].balls || [];
+    for (let j = 0; j < fb.length && collected < n; j++) {
+      sum += fb[j];
+      collected++;
+    }
+  }
+
+  // Special case: if still need rolls (e.g., consecutive strikes near end), also look into the same frame's extra rolls (10th frame)
+  if (collected < n && frameIndex < 9) {
+    const last = game.frames[9].balls || [];
+    for (let k = 0; k < last.length && collected < n; k++) {
+      sum += last[k];
+      collected++;
+    }
+  }
+
+  return { collected, sum };
+}
+
+function updateUI() {
+  // Fix frame/ball display
+  if (game.isOver) {
+    UI.frameNum.textContent = '10';
+    UI.ballNum.textContent = '-';
+  } else {
+    // Always show correct frame number (1-10)
+    UI.frameNum.textContent = game.currentFrame + 1;
+    // Show correct ball number (1, 2, or 3)
+    UI.ballNum.textContent = game.currentBall + 1;
+  }
+  
+  UI.pinsStanding.textContent = game.pinsStanding;
+  UI.totalScore.textContent = game.totalScore || 0;
+  UI.gamesPlayed.textContent = game.gamesPlayed.length;
+
+  // Only rebuild frames container if it's empty or frame count changed
+  if (UI.framesContainer.children.length !== 10) {
+    UI.framesContainer.innerHTML = '';
+    for (let i = 0; i < 10; i++) {
+      const frameDiv = document.createElement('div');
+      frameDiv.className = 'frame';
+      frameDiv.id = `frame-${i}`;
+      frameDiv.innerHTML = `
+        <div class="frame-num">F${i + 1}</div>
+        <div class="frame-balls">-</div>
+        <div class="frame-score">-</div>
+      `;
+      UI.framesContainer.appendChild(frameDiv);
+    }
+  }
+
+  // Update each frame's content and highlighting
+  game.frames.forEach((f, idx) => {
+    const frameDiv = document.getElementById(`frame-${idx}`);
+    if (!frameDiv) return;
+
+    // Determine if this frame should be highlighted
+    const isCurrentFrame = !game.isOver && idx === game.currentFrame;
+
+    frameDiv.className = 'frame' + (isCurrentFrame ? ' current' : '');
+
+    let ballsText = '-';
+    let scoreText = '-';
+    
+    // Only show frame content if this frame has actually been played (has balls recorded)
+    if (f.balls && f.balls.length > 0) {
+      if (idx < 9) {
+        // Frames 1-9
+        if (f.isStrike) {
+          ballsText = 'X';
+        } else if (f.isSpare) {
+          ballsText = `${f.balls[0]} /`;
+        } else if (f.balls.length === 1) {
+          ballsText = `${f.balls[0] === 0 ? '-' : f.balls[0]}`;
+        } else {
+          ballsText = f.balls.map(v => v === 0 ? '-' : v).join(' | ');
+        }
+      } else {
+        // 10th frame may have up to 3 balls - show strikes as 'X'
+        ballsText = f.balls.map((v, i) => {
+          if (v === 10) return 'X';
+          if (v === 0) return '-';
+          // Check for spare (when current + previous = 10)
+          if (i > 0 && v + f.balls[i-1] === 10) return '/';
+          return v;
+        }).join(' | ');
+      }
+      
+      // Show score only if it's been calculated
+      if (f.score !== null && f.score !== undefined) {
+        scoreText = f.score;
+      }
+    }
+
+    frameDiv.querySelector('.frame-balls').textContent = ballsText;
+    frameDiv.querySelector('.frame-score').textContent = scoreText;
+  });
+
+  if (game.gamesPlayed.length >= 3) {
+    const sum = game.gamesPlayed.slice(-3).reduce((a, b) => a + b, 0);
+    UI.threeAvg.textContent = (sum / 3).toFixed(2);
+  } else {
+    UI.threeAvg.textContent = '-';
+  }
+}
+
+function resetGame() {
+  if (!confirm('Reset current game?')) return;
+  
+  // Stop any ongoing power meter
+  if (powerRunning) {
+    stopPowerMeter();
+  }
+  
+  // Reset power meter display
+  power = 0;
+  UI.powerBar.style.width = '0%';
+  
+  initGame();
+  updateUI();
+}
+
+function nextGame() {
+  // If the game isn't over yet, ask before saving
+  if (!game.isOver) {
+    if (!confirm('Current game not finished. Save current score and start next game?')) return;
+  }
+  game.gamesPlayed.push(game.totalScore || 0);
+  initGame();
+  game.isOver = false;
+  UI.bowlBtn.disabled = false;
+  UI.bowlBtn.textContent = '🎳 BOWL';
+  updateUI();
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+  updatePhysics();
+  renderer.render(scene, camera);
+}
+
+initThree();
+initGame();
+drawAngleIndicator();
+updateUI();
+animate();
+
+// ------------------ Test harness (call from browser console) ------------------\n// Usage: open devtools console and call:\n//   testScoreSequence([10,10,10,10,10,10,10,10,10,10,10,10]); // perfect game\n//   testScoreSequence([7,2, 5,4]) // simple open frames\nwindow.applyRollNumeric = function(pins) {\n  // This mimics what endRoll does but without physics\n  if (!game || !game.frames || game.currentFrame >= 10) {\n    console.log('Game is over or not initialized');\n    return;\n  }\n  \n  const cf = game.currentFrame;\n  const cb = game.currentBall;\n  const f = game.frames[cf];\n  \n  if (!f.balls) f.balls = [];\n  f.balls.push(pins);\n  \n  const previousPins = f.balls.slice(0, -1).reduce((a, b) => a + b, 0);\n  const isStrike = (cb === 0 && pins === 10);\n  const isSpare = (cb === 1 && (previousPins + pins === 10));\n\n  if (isStrike) f.isStrike = true;\n  if (isSpare) f.isSpare = true;\n\n  // Progress the game exactly like the real endRoll function\n  if (cf < 9) {\n    // Frames 1-9: Standard rules\n    if (isStrike) {\n      game.currentFrame++;\n      game.currentBall = 0;\n    } else if (cb === 0) {\n      game.currentBall = 1;\n    } else {\n      game.currentFrame++;\n      game.currentBall = 0;\n    }\n  } else {\n    // Frame 10: Special rules\n    if (cb === 0) {\n      if (isStrike) {\n        f.isStrike = true;\n        game.currentBall = 1;\n      } else {\n        game.currentBall = 1;\n      }\n    } else if (cb === 1) {\n      if (isSpare) {\n        f.isSpare = true;\n        game.currentBall = 2;\n      } else if (f.isStrike) {\n        game.currentBall = 2;\n      } else {\n        game.currentFrame = 10; // Game over\n      }\n    } else {\n      game.currentFrame = 10; // Game over\n    }\n  }\n\n  calculateScore();\n};\n\nwindow.testScoreSequence = function(rolls) {\n  initGame();\n  console.log('Testing sequence:', rolls);\n  \n  for (let i = 0; i < rolls.length; i++) {\n    const roll = rolls[i];\n    console.log(`\\nRoll ${i + 1}: ${roll} pins`);\n    console.log(`Before: Frame ${game.currentFrame + 1}, Ball ${game.currentBall + 1}`);\n    \n    applyRollNumeric(roll);\n    \n    console.log(`After: Frame ${game.currentFrame + 1}, Ball ${game.currentBall + 1}`);\n    console.log(`Total Score: ${game.totalScore}`);\n    \n    if (game.currentFrame >= 10) {\n      console.log('Game Over!');\n      break;\n    }\n  }\n  \n  console.log('\\nFinal Results:');\n  console.log('Frames:', game.frames.map((f, i) => ({ \n    frame: i+1, \n    balls: f.balls, \n    isStrike: f.isStrike, \n    isSpare: f.isSpare, \n    score: f.score \n  })));\n  console.log('Final total score:', game.totalScore);\n};
+</script>
+</body>
+</html>
